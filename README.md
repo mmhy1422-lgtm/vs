@@ -1,0 +1,107 @@
+# Study Room Booking System - نظام حجز غرف المذاكرة
+
+## نظرة عامة / Overview
+نظام حجز غرف المذاكرة هو تطبيق ويب مطور بـ PHP و MySQL لادارة حجز غرف المذاكرة مع نظام صلاحيات متعدد الأدوار.
+
+A web-based Study Room Booking System developed with PHP and MySQL for managing study room reservations with role-based access control.
+
+## المميزات / Features
+
+### للطالب / Student
+- البحث عن الغرف المتاحة / Search available rooms
+- عرض تفاصيل الغرفة / View room details
+- حجز غرفة / Reserve a room
+- الدفع أونلاين (محاكاة) / Online payment (simulated)
+- عرض سجل الحجوزات / View booking history
+- إلغاء الحجز / Cancel reservation
+
+### للموظف / Staff
+- تحديث بيانات الغرف / Update room information
+- إدارة الحجوزات (تأكيد أو إلغاء) ومسح QR لتسجيل الحضور والانصراف / Manage bookings (confirm or cancel) and scan QR for check-in/check-out
+
+### للمدير / Manager
+- عرض جميع الغرف والحجوزات / View all rooms and bookings
+- تقارير الاستخدام والإيرادات / Usage reports and revenue
+
+### لمسؤول النظام / Administrator
+- إدارة المستخدمين والصلاحيات / Manage users and permissions
+- عرض جميع الغرف والحجوزات / View all rooms and bookings
+
+## متطلبات التشغيل / Requirements
+- XAMPP/WAMP/LAMP (PHP 7.4+ , MySQL 5.7+)
+- Web Browser
+
+## طريقة التشغيل / Installation
+
+1. انسخ المشروع إلى `C:\xampp\htdocs\vs` (أو إلى مجلد الويب المقابل في WAMP/Linux).
+2. عند اختلاف إعدادات MySQL عن XAMPP الافتراضية، حدّث `DB_HOST` و`DB_USER` و`DB_PASS` في `config/database.php`. شغّل Apache وMySQL من لوحة XAMPP، ثم افتح `http://localhost/vs/setup.php` مرة واحدة لإنشاء قاعدة `study_room_booking` والجداول الأساسية والبيانات التجريبية.
+3. خذ نسخة احتياطية من قاعدة البيانات، ثم افتح phpMyAdmin واختر `study_room_booking`. نفّذ ملفات الترحيل التالية **مرة واحدة فقط وبالترتيب**:
+   1. `migrations/phase2_advanced_features.sql`
+   2. `migrations/phase2_study_buddies.sql`
+   3. `migrations/phase3_communication_analytics.sql`
+   4. `migrations/phase4_final_features.sql`
+4. أنشئ قيمتين سريتين عشوائيتين (مثلاً عبر `php -r "echo bin2hex(random_bytes(32));"`) واضبطهما في بيئة Apache قبل إعادة تشغيله:
+   - `BOOKING_QR_SECRET`: مفتاح توقيع رموز حضور الحجوزات.
+   - `ROOM_STATUS_API_TOKEN`: مفتاح وصول API حالة الغرف.
+
+   على XAMPP يمكن تعريفهما في إعداد Apache باستخدام `SetEnv BOOKING_QR_SECRET "..."` و`SetEnv ROOM_STATUS_API_TOKEN "..."`، ثم إعادة تشغيل Apache. لا تحفظ المفاتيح في ملفات المشروع أو المستودع. يجب أن يكون طول كل قيمة 32 حرفاً على الأقل.
+5. افتح `http://localhost/vs/`. استخدم حساباً تجريبياً من الجدول أدناه، وأنشئ حساب الطالب من صفحة التسجيل.
+
+### إعداد واستخدام ميزات Phase 4
+
+- يظهر رمز QR للحجز المؤكد في صفحة التأكيد وسجل حجوزات الطالب. الموظف يمسحه من `staff/checkin.php`؛ المسح الأول يسجل الحضور والمسح الثاني يسجل الانصراف ويكمل الحجز. يتطلب تشغيل الماسح إذن الكاميرا واتصالاً لتحميل مكتبة `html5-qrcode` من CDN؛ كما يمكن إدخال الرمز يدوياً.
+- التبديل بين العربية والإنجليزية متاح من الشريط العلوي، ويُحفظ في الجلسة وفي `users.language_pref` بعد تسجيل الدخول.
+- واجهة حالة الغرف: `GET /vs/api/room_status.php?room_id=1`. أرسل الترويسة `X-API-Token: <ROOM_STATUS_API_TOKEN>` أو `Authorization: Bearer <ROOM_STATUS_API_TOKEN>`. تعيد الواجهة `availability` و`current_session.user_name` و`current_session.remaining_seconds`. لا تضع المفتاح في شفرة متصفح عامة.
+
+## حسابات تجريبية / Demo Accounts
+
+| الدور / Role | البريد الإلكتروني / Email | كلمة المرور / Password |
+|---|---|---|
+| مسؤول النظام / Administrator | admin@studyroom.com | admin123 |
+| المدير / Manager | manager@studyroom.com | manager123 |
+| الموظف / Staff | staff@studyroom.com | staff123 |
+| الطالب / Student | يُنشأ من صفحة التسجيل / Register in the app | يختار الطالب كلمة المرور / Chosen during registration |
+
+## هيكل الملفات / File Structure
+
+```
+study-room-booking/
+├── api/             # واجهات JSON للأجهزة والشاشات
+├── admin/           # مسؤول النظام
+├── assets/          # CSS, JS, Images
+├── auth/            # تسجيل الدخول والتسجيل
+├── config/          # إعدادات قاعدة البيانات
+├── includes/        # ملفات مشتركة
+│   └── lang/        # قواميس العربية والإنجليزية
+├── migrations/      # تحديثات قاعدة البيانات للمراحل
+├── manager/         # المدير
+├── staff/           # الموظف
+├── student/         # الطالب
+└── index.php        # الصفحة الرئيسية
+```
+
+## ملاحظات / Notes
+- نظام الدفع محاكاة فقط لأغراض تعليمية
+- شحن المحفظة في `student/wallet.php` تجريبي ولا يحصّل أموالاً حقيقية. خذ نسخة احتياطية قبل الترحيل، ولا تعِد تشغيل ترحيل Phase 2 على قاعدة سبق تحديثها.
+- تم تصميم النظام ليتوافق مع Use Case Diagram المطلوب
+- الواجهة تدعم اللغتين العربية والإنجليزية
+- صفحة غرف الطالب تدعم البحث والفلترة الحية عبر AJAX.
+- مسار الحجز يستخدم خطوات واضحة وفترات زمنية متاحة، ويعيد التحقق من تعارض المواعيد على الخادم قبل حفظ الحجز.
+- يمكن للطالب نشر جلسة عامة بعد تأكيد الحجز؛ الانضمام مقيد بعدد المشاركين المحدد وبسعة الغرفة. تحفظ قائمة الانتظار طلبات الفترات المشغولة وترسل إشعاراً داخل النظام عند إلغاء الحجز المتعارض.
+- تستخدم رموز QR توقيع HMAC، ولا يُخزّن الرمز الخام في قاعدة البيانات. ترحيل Phase 4 مطلوب قبل عرض الرموز أو تشغيل الحضور.
+- يسجل الموظف الحضور خلال نافذة تبدأ قبل الحجز بـ30 دقيقة وتنتهي عند نهاية الجلسة؛ إعادة مسح الرمز تسجل الانصراف.
+- نقطة API العامة محمية برمز خادمي؛ عند غياب الإعداد تعيد `503` ولا تعرض بيانات الغرف.
+- يظهر مؤقت الجلسة للطالب خلال حجز مؤكد جارٍ في اليوم الحالي.
+- يسجل النظام تغييرات الغرف والحجوزات وحالة المستخدمين وأدوارهم في `audit_logs`، ويخزن إشعارات تأكيد الحجز وتوفر فترات قائمة الانتظار في `notifications`.
+- تعرض تقارير المدير نسب إشغال حسب الساعة ويوم الأسبوع خلال آخر 30 يوماً. تعتمد الرسوم على Chart.js وSweetAlert2 عبر CDN.
+- نماذج POST محمية برمز CSRF، واستعلامات بيانات التطبيق تستخدم MySQLi prepared statements.
+
+## مسارات الاستخدام الحالية / Existing User Flows
+
+- **زائر / Guest:** الصفحة الرئيسية → تسجيل الدخول أو إنشاء حساب.
+- **طالب / Student:** تسجيل الدخول → اختيار الفرع والبحث في الغرف → تفاصيل الغرفة → حجز التاريخ والوقت والغرض → الدفع المحاكى أو المحفظة → تأكيد الحجز. ويمكن للطالب شحن رصيد تجريبي ومراجعة المعاملات أو إلغاء حجز مؤكد من صفحة حجوزاتي.
+- **موظف / Staff:** إدارة الغرف والحجوزات، وتحديث بيانات الغرف أو حالة الحجوزات، ومسح QR للحضور والانصراف.
+- **مدير / Manager:** عرض الغرف والحجوزات وفتح تقارير الاستخدام والإيرادات.
+- **مسؤول النظام / Administrator:** إدارة المستخدمين والغرف والحجوزات.
+
+تدفق الحجز الحالي موجود في `student/rooms.php` و`student/room_details.php` و`student/reserve.php` و`student/payment.php` و`student/booking_confirmation.php`. شغّل كل ترحيل مرة واحدة فقط وبالترتيب بعد تهيئة قاعدة البيانات؛ كل مرحلة تعتمد على الجداول التي أنشأتها المراحل السابقة.
