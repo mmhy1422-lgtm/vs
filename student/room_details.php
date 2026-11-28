@@ -20,51 +20,69 @@ if (!$room) {
 include '../includes/header.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="fas fa-door-open"></i> تفاصيل الغرفة / Room Details</h2>
-    <a href="rooms.php" class="btn btn-secondary"><i class="fas fa-arrow-right"></i> العودة / Back</a>
+<div class="d-flex justify-content-between align-items-center mb-4 reveal-on-scroll">
+    <div>
+        <p class="dashboard-eyebrow mb-1">Study room</p>
+        <h2 class="mb-0"><i class="fas fa-door-open"></i> <?= h($room['room_name']) ?></h2>
+    </div>
+    <a href="rooms.php" class="btn btn-outline-secondary"><i class="fas fa-arrow-right"></i> العودة / Back</a>
 </div>
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h4 class="mb-0"><?php echo htmlspecialchars($room['room_name']); ?></h4>
+<?php
+$fallbackGallery = [
+    'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=88',
+    'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=86',
+    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=86',
+];
+$mainImage = h(room_image_url($room['image'] ?? '', $fallbackGallery[0]));
+$galleryId = (int) $room['room_id'];
+?>
+
+<div class="room-detail-hero reveal-on-scroll">
+    <div class="row g-0">
+        <div class="col-lg-8">
+            <div class="room-gallery-main">
+                <img src="<?= $mainImage ?>" alt="<?= h($room['room_name']) ?>">
             </div>
-            <div class="card-body">
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <p><i class="fas fa-users"></i> <strong>السعة / Capacity:</strong> <?php echo h($room['capacity']); ?> أشخاص</p>
-                        <p><i class="fas fa-map-marker-alt"></i> <strong>الموقع / Location:</strong> <?php echo htmlspecialchars($room['location']); ?></p>
-                        <p><i class="fas fa-money-bill-wave"></i> <strong>السعر / Price:</strong> <?php echo h($room['price_per_hour']); ?> جنيه/ساعة</p>
-                    </div>
-                    <div class="col-md-6">
-                        <p><i class="fas fa-check-circle"></i> <strong>الحالة / Status:</strong> 
-                            <span class="badge bg-<?php echo $room['status'] == 'available' ? 'success' : 'danger'; ?>">
-                                <?php echo $room['status'] == 'available' ? 'متاح / Available' : 'غير متاح / Unavailable'; ?>
-                            </span>
-                        </p>
-                    </div>
-                </div>
-                <hr>
-                <h5><i class="fas fa-info-circle"></i> الوصف / Description</h5>
-                <p><?php echo nl2br(htmlspecialchars($room['description'])); ?></p>
-                <hr>
-                <h5><i class="fas fa-cogs"></i> المرافق / Facilities</h5>
-                <p><?php echo nl2br(htmlspecialchars($room['facilities'])); ?></p>
+        </div>
+        <div class="col-lg-4 d-none d-lg-grid">
+            <div class="room-gallery-grid">
+                <img src="<?= !empty($room['image']) ? $mainImage : h($fallbackGallery[$galleryId % 3]) ?>" alt="<?= h($room['room_name']) ?> view 2" loading="lazy">
+                <img src="<?= !empty($room['image']) ? $mainImage : h($fallbackGallery[($galleryId + 1) % 3]) ?>" alt="<?= h($room['room_name']) ?> view 3" loading="lazy">
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header bg-success text-white">
-                <h5 class="mb-0"><i class="fas fa-calendar-plus"></i> احجز الآن / Book Now</h5>
+</div>
+
+<div class="row g-4 mt-1 reveal-on-scroll">
+    <div class="col-lg-8">
+        <div class="card room-detail-info-card h-100">
+            <div class="card-body p-4">
+                <div class="room-detail-info">
+                    <div class="room-detail-stat"><i class="fas fa-users"></i><span>Capacity</span><strong><?= h($room['capacity']) ?> people</strong></div>
+                    <div class="room-detail-stat"><i class="fas fa-map-marker-alt"></i><span>Location</span><strong><?= h($room['location']) ?></strong></div>
+                    <div class="room-detail-stat"><i class="fas fa-money-bill-wave"></i><span>Price</span><strong><?= h($room['price_per_hour']) ?> EGP/hour</strong></div>
+                </div>
+                <hr>
+                <h5><i class="fas fa-info-circle"></i> الوصف / Description</h5>
+                <p class="text-muted"><?= nl2br(h($room['description'])) ?></p>
+                <hr>
+                <h5><i class="fas fa-cogs"></i> المرافق / Facilities</h5>
+                <p class="text-muted mb-0"><?= nl2br(h($room['facilities'])) ?></p>
             </div>
-            <div class="card-body text-center">
-                <?php if($room['status'] == 'available'): ?>
-                    <p>جاهز للحجز / Ready to book</p>
-                    <a href="reserve.php?id=<?php echo h($room['room_id']); ?>" class="btn btn-success w-100">
-                        <i class="fas fa-calendar-check"></i> حجز الغرفة / Reserve Room
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body p-4 text-center">
+                <span class="d-inline-grid mx-auto mb-3" style="width:54px;height:54px;place-items:center;border-radius:16px;background:var(--success-soft);color:var(--success)">
+                    <i class="fas fa-calendar-check fa-lg"></i>
+                </span>
+                <h5>احجز الآن / Book Now</h5>
+                <?php if ($room['status'] == 'available'): ?>
+                    <p class="text-muted">جاهز للحجز / Ready to book</p>
+                    <a href="reserve.php?id=<?= h($room['room_id']) ?>" class="btn btn-primary w-100">
+                        <i class="fas fa-calendar-plus"></i> حجز الغرفة / Reserve Room
                     </a>
                 <?php else: ?>
                     <p class="text-danger">هذه الغرفة غير متاحة حالياً / This room is currently unavailable</p>

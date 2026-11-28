@@ -23,10 +23,6 @@ A web-based Study Room Booking System developed with PHP and MySQL for managing 
 - عرض جميع الغرف والحجوزات / View all rooms and bookings
 - تقارير الاستخدام والإيرادات / Usage reports and revenue
 
-### لمسؤول النظام / Administrator
-- إدارة المستخدمين والصلاحيات / Manage users and permissions
-- عرض جميع الغرف والحجوزات / View all rooms and bookings
-
 ## متطلبات التشغيل / Requirements
 - XAMPP/WAMP/LAMP (PHP 7.4+ , MySQL 5.7+)
 - Web Browser
@@ -57,7 +53,6 @@ A web-based Study Room Booking System developed with PHP and MySQL for managing 
 
 | الدور / Role | البريد الإلكتروني / Email | كلمة المرور / Password |
 |---|---|---|
-| مسؤول النظام / Administrator | admin@studyroom.com | admin123 |
 | المدير / Manager | manager@studyroom.com | manager123 |
 | الموظف / Staff | staff@studyroom.com | staff123 |
 | الطالب / Student | يُنشأ من صفحة التسجيل / Register in the app | يختار الطالب كلمة المرور / Chosen during registration |
@@ -67,7 +62,7 @@ A web-based Study Room Booking System developed with PHP and MySQL for managing 
 ```
 study-room-booking/
 ├── api/             # واجهات JSON للأجهزة والشاشات
-├── admin/           # مسؤول النظام
+├── admin/           # إدارة المستخدمين للحسابات والمدير
 ├── assets/          # CSS, JS, Images
 ├── auth/            # تسجيل الدخول والتسجيل
 ├── config/          # إعدادات قاعدة البيانات
@@ -101,7 +96,6 @@ study-room-booking/
 - **زائر / Guest:** الصفحة الرئيسية → تسجيل الدخول أو إنشاء حساب.
 - **طالب / Student:** تسجيل الدخول → اختيار الفرع والبحث في الغرف → تفاصيل الغرفة → حجز التاريخ والوقت والغرض → الدفع المحاكى أو المحفظة → تأكيد الحجز. ويمكن للطالب شحن رصيد تجريبي ومراجعة المعاملات أو إلغاء حجز مؤكد من صفحة حجوزاتي.
 - **موظف / Staff:** إدارة الغرف والحجوزات، وتحديث بيانات الغرف أو حالة الحجوزات، ومسح QR للحضور والانصراف.
-- **مدير / Manager:** عرض الغرف والحجوزات وفتح تقارير الاستخدام والإيرادات.
-- **مسؤول النظام / Administrator:** إدارة المستخدمين والغرف والحجوزات.
+- **مدير / Manager:** إدارة المستخدمين والغرف والحجوزات وفتح تقارير الاستخدام والإيرادات ومسح QR.
 
 تدفق الحجز الحالي موجود في `student/rooms.php` و`student/room_details.php` و`student/reserve.php` و`student/payment.php` و`student/booking_confirmation.php`. شغّل كل ترحيل مرة واحدة فقط وبالترتيب بعد تهيئة قاعدة البيانات؛ كل مرحلة تعتمد على الجداول التي أنشأتها المراحل السابقة.

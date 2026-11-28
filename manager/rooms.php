@@ -28,6 +28,8 @@ include '../includes/header.php';
                         <th>الموقع / Location</th>
                         <th>السعر / Price</th>
                         <th>الحالة / Status</th>
+                        <th>الصورة / Image</th>
+                        <th>الإجراءات / Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -42,6 +44,18 @@ include '../includes/header.php';
                                 <span class="badge bg-<?php echo $room['status'] == 'available' ? 'success' : 'warning'; ?>">
                                     <?php echo h($room['status']); ?>
                                 </span>
+                            </td>
+                            <td>
+                                <?php if (!empty($room['image'])): ?>
+                                    <img src="<?= h(room_image_url($room['image'])) ?>" alt="<?= h($room['room_name']) ?>" style="width:72px;height:52px;object-fit:cover;border-radius:8px;">
+                                <?php else: ?>
+                                    <span class="text-muted">لا توجد صورة</span>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <a href="../staff/edit_room.php?id=<?= h($room['room_id']) ?>" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-edit"></i> تحديث / Edit
+                                </a>
                             </td>
                         </tr>
                     <?php endwhile; ?>

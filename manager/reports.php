@@ -199,6 +199,7 @@ include '../includes/header.php';
             <div class="card-body">
                 <p class="small text-muted">نسبة دقائق الحجز من السعة المتاحة خلال آخر 30 يوماً، ضمن ساعات العمل 08:00–22:00.</p>
                 <canvas id="hourlyOccupancyChart" height="120" role="img" aria-label="Hourly room occupancy over the last 30 days"></canvas>
+                <div id="hourlyOccupancyFallback" class="occupancy-fallback" hidden></div>
             </div>
         </section>
     </div>
@@ -210,6 +211,7 @@ include '../includes/header.php';
             <div class="card-body">
                 <p class="small text-muted">نسبة استخدام سعة الغرف خلال ساعات العمل، محسوبة لكل يوم أسبوع على حدة.</p>
                 <canvas id="weekdayOccupancyChart" height="180" role="img" aria-label="Weekday room occupancy over the last 30 days"></canvas>
+                <div id="weekdayOccupancyFallback" class="occupancy-fallback occupancy-fallback-horizontal" hidden></div>
             </div>
         </section>
     </div>
@@ -251,7 +253,24 @@ include '../includes/header.php';
         const weekdayLabels = <?= json_encode($weekdayLabels, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
         const weekdayValues = <?= json_encode($weekdayOccupancy, JSON_NUMERIC_CHECK) ?>;
 
+        const hourlyCanvas = document.getElementById('hourlyOccupancyChart');
+        const weekdayCanvas = document.getElementById('weekdayOccupancyChart');
+
         if (!window.Chart) {
+            hourlyCanvas.hidden = true;
+            weekdayCanvas.hidden = true;
+            const hourlyFallback = document.getElementById('hourlyOccupancyFallback');
+            const weekdayFallback = document.getElementById('weekdayOccupancyFallback');
+            hourlyFallback.hidden = false;
+            weekdayFallback.hidden = false;
+            hourlyFallback.innerHTML = hourlyLabels.map((label, index) => {
+                const value = Math.max(0, Math.min(100, Number(hourlyValues[index]) || 0));
+                return `<div class="occupancy-bar-row"><span>${label}</span><div><i style="height:${value}%;width:${value}%"></i></div><strong>${value}%</strong></div>`;
+            }).join('');
+            weekdayFallback.innerHTML = weekdayLabels.map((label, index) => {
+                const value = Math.max(0, Math.min(100, Number(weekdayValues[index]) || 0));
+                return `<div class="occupancy-bar-row"><span>${label}</span><div><i style="width:${value}%"></i></div><strong>${value}%</strong></div>`;
+            }).join('');
             return;
         }
 

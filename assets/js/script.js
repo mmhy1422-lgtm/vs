@@ -3,6 +3,35 @@ document.addEventListener('DOMContentLoaded', function() {
     const root = document.documentElement;
     const body = document.body;
     const text = window.APP_I18N || {};
+
+    const revealElements = document.querySelectorAll('.reveal-on-scroll');
+    if ('IntersectionObserver' in window) {
+        const revealObserver = new IntersectionObserver(function(entries, observer) {
+            entries.forEach(function(entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px' });
+        revealElements.forEach(function(element) {
+            revealObserver.observe(element);
+        });
+    } else {
+        revealElements.forEach(function(element) {
+            element.classList.add('is-visible');
+        });
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(function(link) {
+        link.addEventListener('click', function(event) {
+            const target = document.querySelector(link.getAttribute('href'));
+            if (target) {
+                event.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarOverlay = document.getElementById('sidebarOverlay');
     const themeToggle = document.getElementById('themeToggle');
@@ -77,6 +106,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function setSidebarState(collapsed) {
         body.classList.toggle('sidebar-collapsed', collapsed);
+        const sidebar = document.getElementById('appSidebar');
+        if (sidebar) {
+            sidebar.style.removeProperty('visibility');
+            sidebar.style.removeProperty('pointer-events');
+            sidebar.style.removeProperty('transform');
+        }
         if (sidebarToggle) {
             sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
         }
@@ -183,10 +218,61 @@ document.addEventListener('DOMContentLoaded', function() {
     const priceFilter = document.getElementById('priceFilter');
     const branchFilter = document.getElementById('branchFilter');
     const roomSearchStatus = document.getElementById('roomSearchStatus');
+    const roomFilterToggle = document.getElementById('roomFilterToggle');
+    const roomFilterPanel = document.getElementById('roomFilterPanel');
+    const roomFilterCount = document.getElementById('roomFilterCount');
+    const applyRoomFilters = document.getElementById('applyRoomFilters');
+    const resetRoomFilters = document.getElementById('resetRoomFilters');
 
     if (roomResults && roomSearchInput && capacityFilter && priceFilter && branchFilter && roomSearchStatus) {
         let searchTimer;
         let activeSearch;
+
+        function updateFilterCount() {
+            if (!roomFilterCount) {
+                return;
+            }
+            let count = 0;
+            if (Number(capacityFilter.value) > 0) count++;
+            if (Number(priceFilter.value) < 1000000) count++;
+            if (Number(branchFilter.value) > 0) count++;
+            roomFilterCount.hidden = count === 0;
+            roomFilterCount.textContent = String(count);
+        }
+
+        if (roomFilterToggle && roomFilterPanel) {
+            roomFilterToggle.addEventListener('click', function() {
+                const isOpen = !roomFilterPanel.hidden;
+                roomFilterPanel.hidden = isOpen;
+                roomFilterToggle.setAttribute('aria-expanded', String(!isOpen));
+                roomFilterToggle.classList.toggle('is-active', !isOpen);
+            });
+        }
+
+        if (applyRoomFilters) {
+            applyRoomFilters.addEventListener('click', function() {
+                updateFilterCount();
+                searchRooms();
+                if (roomFilterPanel) {
+                    roomFilterPanel.hidden = true;
+                }
+                if (roomFilterToggle) {
+                    roomFilterToggle.setAttribute('aria-expanded', 'false');
+                    roomFilterToggle.classList.remove('is-active');
+                }
+            });
+        }
+
+        if (resetRoomFilters) {
+            resetRoomFilters.addEventListener('click', function() {
+                roomSearchInput.value = '';
+                capacityFilter.value = '0';
+                priceFilter.value = '1000000';
+                branchFilter.value = '0';
+                updateFilterCount();
+                searchRooms();
+            });
+        }
 
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, function(character) {
@@ -208,24 +294,32 @@ document.addEventListener('DOMContentLoaded', function() {
 
             roomResults.innerHTML = rooms.map(function(room) {
                 const roomId = encodeURIComponent(String(room.room_id));
+                const fallbackImages = [
+                    'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=86',
+                    'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=86',
+                    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=86'
+                ];
+                let roomImage = room.image || fallbackImages[(Number(room.room_id) - 1) % fallbackImages.length];
+                if (roomImage && roomImage.indexOf('assets/') === 0) {
+                    roomImage = (window.APP_BASE_URL || '') + '/' + roomImage;
+                }
                 return `
                     <div class="col-md-6 col-lg-4 mb-4 room-result">
                         <div class="card room-card h-100">
-                            <div class="card-header bg-primary text-white d-flex align-items-center justify-content-between gap-2">
-                                <h5 class="mb-0"><i class="fas fa-door-open"></i> ${escapeHtml(room.room_name)}</h5>
-                                <span class="room-status-badge">${escapeHtml(text.available || 'Available')}</span>
+                            <div class="room-card-image">
+                                <img src="${escapeHtml(roomImage)}" alt="${escapeHtml(room.room_name)}" loading="lazy">
+                                <span>${escapeHtml(text.available || 'Available')}</span>
                             </div>
                             <div class="card-body">
+                                <h5><i class="fas fa-door-open"></i> ${escapeHtml(room.room_name)}</h5>
                                 <p><i class="fas fa-users"></i> <strong>${escapeHtml(text.capacity || 'Capacity')}:</strong> ${escapeHtml(room.capacity)} ${escapeHtml(text.people || 'people')}</p>
                                 <p><i class="fas fa-map-marker-alt"></i> <strong>${escapeHtml(text.location || 'Location')}:</strong> ${escapeHtml(room.location)}</p>
                                 <p><i class="fas fa-code-branch"></i> <strong>${escapeHtml(text.branch || 'Branch')}:</strong> ${escapeHtml(room.branch_name)}</p>
                                 <p><i class="fas fa-money-bill-wave"></i> <strong>${escapeHtml(text.price || 'Price')}:</strong> ${escapeHtml(room.price_per_hour)} ${escapeHtml(text.perHour || 'EGP/hour')}</p>
-                                <p><i class="fas fa-info-circle"></i> <strong>${escapeHtml(text.description || 'Description')}:</strong><br><small>${escapeHtml(room.description)}</small></p>
-                                <p><i class="fas fa-cogs"></i> <strong>${escapeHtml(text.facilities || 'Facilities')}:</strong><br><small>${escapeHtml(room.facilities)}</small></p>
                             </div>
                             <div class="card-footer">
-                                <div class="d-grid gap-2">
-                                    <a href="room_details.php?id=${roomId}" class="btn btn-info"><i class="fas fa-eye"></i> ${escapeHtml(text.viewDetails || 'View details')}</a>
+                                <div class="room-card-actions">
+                                    <a href="room_details.php?id=${roomId}" class="btn btn-outline-primary"><i class="fas fa-eye"></i> ${escapeHtml(text.viewDetails || 'View details')}</a>
                                     <a href="reserve.php?id=${roomId}" class="btn btn-primary"><i class="fas fa-calendar-plus"></i> ${escapeHtml(text.reserveRoom || 'Reserve room')}</a>
                                 </div>
                             </div>
@@ -272,9 +366,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         roomSearchInput.addEventListener('input', scheduleRoomSearch);
-        capacityFilter.addEventListener('input', scheduleRoomSearch);
-        priceFilter.addEventListener('input', scheduleRoomSearch);
-        branchFilter.addEventListener('change', scheduleRoomSearch);
+        capacityFilter.addEventListener('input', function() {
+            updateFilterCount();
+            scheduleRoomSearch();
+        });
+        priceFilter.addEventListener('input', function() {
+            updateFilterCount();
+            scheduleRoomSearch();
+        });
+        branchFilter.addEventListener('change', function() {
+            updateFilterCount();
+            scheduleRoomSearch();
+        });
+        updateFilterCount();
         searchRooms();
     }
 

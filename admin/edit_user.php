@@ -2,7 +2,7 @@
 session_start();
 require_once '../includes/functions.php';
 require_once '../config/database.php';
-requireRole('administrator');
+requireRole('manager');
 
 $userId = filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT);
 $userId = $userId === false || $userId < 1 ? 0 : $userId;
@@ -23,12 +23,10 @@ $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf_token();
     $newRole = $_POST['role'] ?? '';
-    $allowedRoles = ['student', 'staff', 'manager', 'administrator'];
+    $allowedRoles = ['student', 'staff', 'manager'];
 
     if (!is_string($newRole) || !in_array($newRole, $allowedRoles, true)) {
         $error = 'الدور المختار غير صالح / Invalid role';
-    } elseif ($userId === (int) $_SESSION['user_id'] && $newRole !== 'administrator') {
-        $error = 'لا يمكن إزالة صلاحية مسؤول النظام من حسابك الحالي / You cannot remove administrator access from your own account';
     } else {
         $conn->begin_transaction();
         try {
@@ -59,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
         } catch (Throwable $exception) {
             $conn->rollback();
-            error_log('Administrator user role update failed: ' . $exception->getMessage());
+            error_log('Manager user role update failed: ' . $exception->getMessage());
             $error = 'تعذر تحديث صلاحية المستخدم / Could not update user role';
         }
     }
@@ -85,7 +83,7 @@ include '../includes/header.php';
                     <?= csrf_field() ?>
                     <label class="form-label" for="userRole">الدور / Role</label>
                     <select class="form-select mb-3" id="userRole" name="role" required>
-                        <?php foreach (['student' => 'طالب / Student', 'staff' => 'موظف / Staff', 'manager' => 'مدير / Manager', 'administrator' => 'مسؤول النظام / Administrator'] as $role => $label): ?>
+                        <?php foreach (['student' => 'طالب / Student', 'staff' => 'موظف / Staff', 'manager' => 'مدير / Manager'] as $role => $label): ?>
                             <option value="<?= h($role) ?>" <?= $user['role'] === $role ? 'selected' : '' ?>><?= h($label) ?></option>
                         <?php endforeach; ?>
                     </select>

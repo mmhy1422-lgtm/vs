@@ -59,8 +59,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     header('Location: ../staff/bookings.php');
                 } elseif ($user['role'] == 'manager') {
                     header('Location: ../manager/reports.php');
-                } elseif ($user['role'] == 'administrator') {
-                    header('Location: ../admin/users.php');
                 }
                 exit();
             } else {
@@ -110,7 +108,6 @@ include '../includes/header.php';
             <div class="card-body">
                 <h6 class="card-title"><?= h(t('demo_accounts')) ?>:</h6>
                 <small>
-                    <strong><?= h(t('admin')) ?>:</strong> admin@studyroom.com / admin123<br>
                     <strong><?= h(t('manager')) ?>:</strong> manager@studyroom.com / manager123<br>
                     <strong><?= h(t('staff')) ?>:</strong> staff@studyroom.com / staff123
                 </small>

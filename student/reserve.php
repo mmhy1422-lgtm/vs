@@ -198,8 +198,11 @@ include '../includes/header.php';
             </div>
             <div class="card-body">
                 <p><i class="fas fa-users"></i> السعة: <?= h($room['capacity']) ?></p>
-                <p><i class="fas fa-money-bill-wave"></i> السعر: <?= h($room['price_per_hour']) ?> جنيه/ساعة</p>
                 <p><i class="fas fa-map-marker-alt"></i> <?= h($room['location']) ?></p>
+                <div class="payment-total mt-3">
+                    <span class="d-block small">السعر بالساعة / Hourly price</span>
+                    <strong><?= h(number_format((float) $room['price_per_hour'], 2)) ?> <small>جنيه / EGP</small></strong>
+                </div>
             </div>
         </div>
     </div>

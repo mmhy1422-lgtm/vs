@@ -2,7 +2,7 @@
 session_start();
 require_once '../includes/functions.php';
 require_once '../config/database.php';
-requireRole('staff');
+requireRole(['staff', 'manager']);
 
 $conn = db_connect();
 $stmt = $conn->prepare("SELECT * FROM rooms ORDER BY room_id");
@@ -32,6 +32,7 @@ include '../includes/header.php';
                         <th>الموقع / Location</th>
                         <th>السعر / Price</th>
                         <th>الحالة / Status</th>
+                        <th>الصورة / Image</th>
                         <th>الإجراءات / Actions</th>
                     </tr>
                 </thead>
@@ -47,6 +48,13 @@ include '../includes/header.php';
                                 <span class="badge bg-<?php echo $room['status'] == 'available' ? 'success' : ($room['status'] == 'maintenance' ? 'warning' : 'danger'); ?>">
                                     <?php echo $room['status'] == 'available' ? 'متاح / Available' : ($room['status'] == 'maintenance' ? 'صيانة / Maintenance' : 'غير متاح / Unavailable'); ?>
                                 </span>
+                            </td>
+                            <td>
+                                <?php if (!empty($room['image'])): ?>
+                                    <img src="<?= h(room_image_url($room['image'])) ?>" alt="<?= h($room['room_name']) ?>" style="width:72px;height:52px;object-fit:cover;border-radius:8px;">
+                                <?php else: ?>
+                                    <span class="text-muted">لا توجد صورة</span>
+                                <?php endif; ?>
                             </td>
                             <td>
                                 <a href="edit_room.php?id=<?php echo h($room['room_id']); ?>" class="btn btn-sm btn-primary">

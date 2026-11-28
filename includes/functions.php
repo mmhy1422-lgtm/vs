@@ -181,6 +181,26 @@ function h($value) {
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function room_image_url($image, $fallback = '') {
+    $image = is_string($image) ? trim($image) : '';
+    if ($image === '') {
+        return $fallback;
+    }
+    if (preg_match('#^(https?:)?//#i', $image) || substr($image, 0, 1) === '/') {
+        return $image;
+    }
+    if (substr($image, 0, 7) === 'assets/') {
+        $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+        $appBasePath = str_replace('\\', '/', dirname($scriptName));
+        if (in_array(basename($appBasePath), ['admin', 'auth', 'manager', 'staff', 'student'], true)) {
+            $appBasePath = dirname($appBasePath);
+        }
+        $appBasePath = rtrim($appBasePath, '/');
+        return ($appBasePath === '' ? '' : $appBasePath) . '/' . $image;
+    }
+    return $image;
+}
+
 function csrf_token() {
     if (empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));

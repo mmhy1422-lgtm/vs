@@ -2,7 +2,7 @@
 session_start();
 require_once '../includes/functions.php';
 require_once '../config/database.php';
-requireRole('staff');
+requireRole(['staff', 'manager']);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: bookings.php');

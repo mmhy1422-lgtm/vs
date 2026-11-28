@@ -31,7 +31,7 @@ $sql_users = "CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(100) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
     phone VARCHAR(20),
-    role ENUM('student', 'staff', 'manager', 'administrator') NOT NULL DEFAULT 'student',
+    role ENUM('student', 'staff', 'manager') NOT NULL DEFAULT 'student',
     status ENUM('active', 'inactive') DEFAULT 'active',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -92,9 +92,12 @@ $conn->query($sql_rooms);
 $conn->query($sql_bookings);
 $conn->query($sql_payments);
 
+// Keep roles aligned with the three active roles (student, staff, manager).
+$conn->query("UPDATE users SET role = 'manager' WHERE role = 'administrator'");
+$conn->query("ALTER TABLE users MODIFY role ENUM('student', 'staff', 'manager') NOT NULL DEFAULT 'student'");
+
 // Insert default admin if not exists
 $defaultUsers = [
-    ['System Administrator', 'admin@studyroom.com', 'admin123', 'administrator'],
     ['Study Room Manager', 'manager@studyroom.com', 'manager123', 'manager'],
     ['Room Staff', 'staff@studyroom.com', 'staff123', 'staff'],
 ];

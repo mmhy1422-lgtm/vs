@@ -13,7 +13,7 @@ $branches = $branchStmt->get_result();
 $selectedBranch = filter_var($_GET['branch_id'] ?? 0, FILTER_VALIDATE_INT);
 $selectedBranch = $selectedBranch === false || $selectedBranch < 0 ? 0 : $selectedBranch;
 $stmt = $conn->prepare(
-    "SELECT r.room_id, r.room_name, r.capacity, r.location, r.description, r.facilities, r.price_per_hour,
+    "SELECT r.room_id, r.room_name, r.capacity, r.location, r.description, r.facilities, r.price_per_hour, r.image,
             b.branch_name
      FROM rooms r
      JOIN branches b ON b.branch_id = r.branch_id
@@ -149,29 +149,48 @@ if (is_string($studyBuddyCode) && isset($studyBuddyMessages[$studyBuddyCode])):
 
 <section class="card room-search-panel mb-4" aria-label="<?= h(t('search_rooms')) ?>">
     <div class="card-body">
-        <div class="row g-3 align-items-end">
-            <div class="col-lg-6">
+        <div class="row g-3 align-items-end room-search-toolbar">
+            <div class="col-lg-9 col-md-8">
                 <label for="roomSearch" class="form-label"><?= h(t('search_rooms_hint')) ?></label>
                 <input type="search" class="form-control" id="roomSearch" autocomplete="off" placeholder="Room A101">
             </div>
-            <div class="col-sm-6 col-lg-3">
-                <label for="capacityFilter" class="form-label"><?= h(t('minimum_capacity')) ?></label>
-                <input type="number" class="form-control" id="capacityFilter" min="0" max="1000" value="0">
+            <div class="col-lg-3 col-md-4">
+                <button type="button" class="btn btn-primary w-100 room-filter-toggle" id="roomFilterToggle" aria-controls="roomFilterPanel" aria-expanded="false">
+                    <i class="fas fa-sliders"></i>
+                    <span><?= h($_SESSION['lang'] === 'ar' ? 'فلتر' : 'Filter') ?></span>
+                    <span class="room-filter-count" id="roomFilterCount" hidden>0</span>
+                </button>
             </div>
-            <div class="col-sm-6 col-lg-3">
-                <label for="priceFilter" class="form-label"><?= h(t('maximum_price')) ?></label>
-                <input type="number" class="form-control" id="priceFilter" min="0" step="0.01" value="1000000">
-            </div>
-            <div class="col-12">
-                <label for="branchFilter" class="form-label"><?= h(t('branch')) ?></label>
-                <select class="form-select" id="branchFilter">
-                    <option value="0"><?= h(t('all_branches')) ?></option>
-                    <?php while ($branch = $branches->fetch_assoc()): ?>
-                        <option value="<?= h($branch['branch_id']) ?>" <?= $selectedBranch === (int) $branch['branch_id'] ? 'selected' : '' ?>>
-                            <?= h($branch['branch_name']) ?><?= $branch['address'] ? ' — ' . h($branch['address']) : '' ?>
-                        </option>
-                    <?php endwhile; ?>
-                </select>
+        </div>
+        <div class="room-filter-panel" id="roomFilterPanel" hidden>
+            <div class="row g-3 align-items-end">
+                <div class="col-sm-6 col-lg-3">
+                    <label for="capacityFilter" class="form-label"><?= h(t('minimum_capacity')) ?></label>
+                    <input type="number" class="form-control" id="capacityFilter" min="0" max="1000" value="0">
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <label for="priceFilter" class="form-label"><?= h(t('maximum_price')) ?></label>
+                    <input type="number" class="form-control" id="priceFilter" min="0" step="0.01" value="1000000">
+                </div>
+                <div class="col-sm-12 col-lg-4">
+                    <label for="branchFilter" class="form-label"><?= h(t('branch')) ?></label>
+                    <select class="form-select" id="branchFilter">
+                        <option value="0"><?= h(t('all_branches')) ?></option>
+                        <?php while ($branch = $branches->fetch_assoc()): ?>
+                            <option value="<?= h($branch['branch_id']) ?>" <?= $selectedBranch === (int) $branch['branch_id'] ? 'selected' : '' ?>>
+                                <?= h($branch['branch_name']) ?><?= $branch['address'] ? ' — ' . h($branch['address']) : '' ?>
+                            </option>
+                        <?php endwhile; ?>
+                    </select>
+                </div>
+                <div class="col-sm-12 col-lg-2 room-filter-actions">
+                    <button type="button" class="btn btn-primary w-100" id="applyRoomFilters">
+                        <i class="fas fa-check"></i> <?= h($_SESSION['lang'] === 'ar' ? 'تطبيق' : 'Apply') ?>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary w-100" id="resetRoomFilters">
+                        <i class="fas fa-rotate-left"></i> <?= h($_SESSION['lang'] === 'ar' ? 'إعادة' : 'Reset') ?>
+                    </button>
+                </div>
             </div>
         </div>
         <div id="roomSearchStatus" class="small text-muted mt-3" role="status" aria-live="polite"></div>
@@ -237,23 +256,28 @@ if (is_string($studyBuddyCode) && isset($studyBuddyMessages[$studyBuddyCode])):
         <?php while($room = $result->fetch_assoc()): ?>
             <div class="col-md-6 col-lg-4 mb-4 room-result">
                 <div class="card room-card h-100">
-                    <div class="card-header bg-primary text-white d-flex align-items-center justify-content-between gap-2">
-                        <h5 class="mb-0"><i class="fas fa-door-open"></i> <?php echo h($room['room_name']); ?></h5>
-                        <span class="room-status-badge"><?= h(t('available')) ?></span>
+                    <?php
+                    $fallbackRoomImages = [
+                        'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=86',
+                        'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=86',
+                        'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=86',
+                    ];
+                    $roomCardImage = h(room_image_url($room['image'] ?? '', $fallbackRoomImages[((int) $room['room_id'] - 1) % count($fallbackRoomImages)]));
+                    ?>
+                    <div class="room-card-image">
+                        <img src="<?= $roomCardImage ?>" alt="<?= h($room['room_name']) ?>" loading="lazy">
+                        <span><?= h(t('available')) ?></span>
                     </div>
                     <div class="card-body">
+                        <h5><i class="fas fa-door-open"></i> <?= h($room['room_name']) ?></h5>
                         <p><i class="fas fa-users"></i> <strong><?= h(t('capacity_label')) ?>:</strong> <?php echo h($room['capacity']); ?> <?= h(t('people')) ?></p>
                         <p><i class="fas fa-map-marker-alt"></i> <strong><?= h(t('location_label')) ?>:</strong> <?php echo h($room['location']); ?></p>
                         <p><i class="fas fa-code-branch"></i> <strong><?= h(t('branch_label')) ?>:</strong> <?php echo h($room['branch_name']); ?></p>
                         <p><i class="fas fa-money-bill-wave"></i> <strong><?= h(t('price_label')) ?>:</strong> <?php echo h($room['price_per_hour']); ?> <?= h(t('per_hour')) ?></p>
-                        <p><i class="fas fa-info-circle"></i> <strong><?= h(t('description_label')) ?>:</strong><br>
-                        <small><?php echo h($room['description']); ?></small></p>
-                        <p><i class="fas fa-cogs"></i> <strong><?= h(t('facilities_label')) ?>:</strong><br>
-                        <small><?php echo h($room['facilities']); ?></small></p>
                     </div>
                     <div class="card-footer">
-                        <div class="d-grid gap-2">
-                            <a href="room_details.php?id=<?php echo h($room['room_id']); ?>" class="btn btn-info">
+                        <div class="room-card-actions">
+                            <a href="room_details.php?id=<?php echo h($room['room_id']); ?>" class="btn btn-outline-primary">
                                 <i class="fas fa-eye"></i> <?= h(t('view_details')) ?>
                             </a>
                             <a href="reserve.php?id=<?php echo h($room['room_id']); ?>" class="btn btn-primary">

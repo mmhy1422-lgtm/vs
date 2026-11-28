@@ -63,6 +63,11 @@ include '../includes/header.php';
                     </div>
                 <?php endif; ?>
                 <div class="text-center">
+                    <?php if ($qrToken !== null): ?>
+                        <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#bookingQrModal">
+                            <i class="fas fa-qrcode"></i> عرض الـ QR مرة أخرى / Reopen QR
+                        </button>
+                    <?php endif; ?>
                     <a href="bookings.php" class="btn btn-primary">
                         <i class="fas fa-list"></i> <?= h(t('my_bookings')) ?>
                     </a>
@@ -74,6 +79,23 @@ include '../includes/header.php';
         </div>
     </div>
 </div>
+
+<?php if ($qrToken !== null): ?>
+<div class="modal fade" id="bookingQrModal" tabindex="-1" aria-labelledby="bookingQrModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bookingQrModalTitle"><?= h(t('qr_attendance')) ?></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="text-muted"><?= h(t('attendance_help')) ?></p>
+                <div class="d-inline-block p-3 bg-white border rounded" data-qr-code data-qr-token="<?= h($qrToken) ?>"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <?php 
 $stmt->close();

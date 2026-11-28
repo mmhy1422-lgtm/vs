@@ -2,7 +2,7 @@
 session_start();
 require_once '../includes/functions.php';
 require_once '../config/database.php';
-requireRole('administrator');
+requireRole('manager');
 
 $conn = db_connect();
 $stmt = $conn->prepare("SELECT * FROM rooms ORDER BY room_id");

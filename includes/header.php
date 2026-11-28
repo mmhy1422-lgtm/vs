@@ -32,11 +32,9 @@ $navigation = [
         ['manager/rooms.php', 'fa-door-open', 'rooms'],
         ['manager/bookings.php', 'fa-list', 'bookings'],
         ['manager/reports.php', 'fa-chart-bar', 'reports'],
-    ],
-    'administrator' => [
         ['admin/users.php', 'fa-users', 'manage_users'],
-        ['admin/rooms.php', 'fa-door-open', 'manage_rooms'],
-        ['admin/bookings.php', 'fa-list', 'all_bookings'],
+        ['staff/rooms.php', 'fa-door-open', 'manage_rooms'],
+        ['staff/checkin.php', 'fa-qrcode', 'scan_qr'],
     ],
 ];
 $activeSession = null;
@@ -105,6 +103,7 @@ if ($userRole === 'student' && isset($_SESSION['user_id'])) {
     <title><?= h(t('system_name')) ?></title>
     <script>
         window.APP_LANGUAGE = <?= json_encode($_SESSION['lang']) ?>;
+        window.APP_BASE_URL = <?= json_encode($appBaseUrl) ?>;
         window.APP_I18N = <?= json_encode([
             'noMatchingRooms' => t('no_matching_rooms'),
             'searching' => t('searching'),
@@ -140,6 +139,18 @@ if ($userRole === 'student' && isset($_SESSION['user_id'])) {
     <link href="<?= $appBaseUrl ?>/assets/css/style.css?v=<?= htmlspecialchars($styleVersion, ENT_QUOTES, 'UTF-8') ?>" rel="stylesheet">
 </head>
 <body>
+    <div class="ambient-bubbles" aria-hidden="true">
+        <span class="ambient-bubble bubble-one"></span>
+        <span class="ambient-bubble bubble-two"></span>
+        <span class="ambient-bubble bubble-three"></span>
+        <span class="ambient-bubble bubble-four"></span>
+        <span class="ambient-bubble bubble-five"></span>
+        <span class="ambient-bubble bubble-six"></span>
+        <span class="ambient-bubble bubble-seven"></span>
+        <span class="ambient-bubble bubble-eight"></span>
+        <span class="ambient-bubble bubble-nine"></span>
+        <span class="ambient-bubble bubble-ten"></span>
+    </div>
     <div class="app-shell">
         <aside class="app-sidebar" id="appSidebar" aria-label="<?= h(t('main_navigation')) ?>">
             <a class="sidebar-brand" href="<?= $appBaseUrl ?>/index.php">
@@ -148,9 +159,6 @@ if ($userRole === 'student' && isset($_SESSION['user_id'])) {
             </a>
             <div class="sidebar-section-label"><?= h(t('main_menu')) ?></div>
             <nav class="sidebar-nav">
-                <a class="sidebar-link <?= $currentPath === 'index.php' ? 'active' : '' ?>" href="<?= $appBaseUrl ?>/index.php">
-                    <i class="fas fa-house"></i><span><?= h(t('home')) ?></span>
-                </a>
                 <?php if (isset($navigation[$userRole])): ?>
                     <?php foreach ($navigation[$userRole] as [$path, $icon, $label]): ?>
                         <a class="sidebar-link <?= $currentPath === $path ? 'active' : '' ?>" href="<?= $appBaseUrl ?>/<?= htmlspecialchars($path, ENT_QUOTES, 'UTF-8') ?>">
@@ -165,7 +173,7 @@ if ($userRole === 'student' && isset($_SESSION['user_id'])) {
                     <span class="sidebar-status-dot"></span>
                     <span>
                         <strong><?= h($_SESSION['full_name']) ?></strong>
-                        <small><?= h(t($userRole === 'administrator' ? 'admin' : $userRole)) ?></small>
+                        <small><?= h(t($userRole === 'manager' ? 'manager' : $userRole)) ?></small>
                     </span>
                 </div>
             <?php endif; ?>

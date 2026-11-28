@@ -2,7 +2,7 @@
 session_start();
 require_once '../includes/functions.php';
 require_once '../config/database.php';
-requireRole('staff');
+requireRole(['staff', 'manager']);
 
 $room_id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 $conn = db_connect();
@@ -22,14 +22,55 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $status = sanitize($_POST['status']);
     $description = sanitize($_POST['description']);
     $facilities = sanitize($_POST['facilities']);
+    $image = (string) ($room['image'] ?? '');
+    $oldImage = $image;
 
     if (!in_array($status, ['available', 'maintenance', 'unavailable'], true)) {
         $error = 'حالة الغرفة غير صحيحة / Invalid room status';
     } else {
+        if (isset($_FILES['room_image']) && is_array($_FILES['room_image']) && $_FILES['room_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $upload = $_FILES['room_image'];
+            if ($upload['error'] !== UPLOAD_ERR_OK) {
+                $error = 'تعذر رفع الصورة، يرجى المحاولة مرة أخرى / Image upload failed.';
+            } elseif (!is_uploaded_file($upload['tmp_name'])) {
+                $error = 'ملف الصورة غير صالح / Invalid image file.';
+            } elseif ($upload['size'] > 5 * 1024 * 1024) {
+                $error = 'حجم الصورة يجب ألا يتجاوز 5 ميجابايت / Image size must not exceed 5 MB.';
+            } else {
+                $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                $mimeType = finfo_file($finfo, $upload['tmp_name']);
+                finfo_close($finfo);
+                $allowedTypes = [
+                    'image/jpeg' => 'jpg',
+                    'image/png' => 'png',
+                    'image/webp' => 'webp',
+                    'image/gif' => 'gif',
+                ];
+                if (!isset($allowedTypes[$mimeType])) {
+                    $error = 'صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP أو GIF.';
+                } else {
+                    $uploadDirectory = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'rooms';
+                    if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0755, true) && !is_dir($uploadDirectory)) {
+                        $error = 'تعذر إنشاء مجلد رفع الصور / Could not create upload folder.';
+                    } else {
+                        $fileName = 'room-' . $room_id . '-' . bin2hex(random_bytes(8)) . '.' . $allowedTypes[$mimeType];
+                        $destination = $uploadDirectory . DIRECTORY_SEPARATOR . $fileName;
+                        if (!move_uploaded_file($upload['tmp_name'], $destination)) {
+                            $error = 'تعذر حفظ الصورة على الخادم / Could not save uploaded image.';
+                        } else {
+                            $image = 'assets/uploads/rooms/' . $fileName;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (!isset($error)) {
         $conn->begin_transaction();
         try {
-            $stmt2 = $conn->prepare("UPDATE rooms SET status = ?, description = ?, facilities = ? WHERE room_id = ?");
-            $stmt2->bind_param("sssi", $status, $description, $facilities, $room_id);
+            $stmt2 = $conn->prepare("UPDATE rooms SET status = ?, description = ?, facilities = ?, image = ? WHERE room_id = ?");
+            $stmt2->bind_param("ssssi", $status, $description, $facilities, $image, $room_id);
             $stmt2->execute();
             if ($stmt2->affected_rows > 0) {
                 audit_log($conn, 'room.updated', 'room', $room_id, [
@@ -37,15 +78,23 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         'status' => $room['status'],
                         'description' => $room['description'],
                         'facilities' => $room['facilities'],
+                        'image' => $room['image'] ?? '',
                     ],
                     'after' => [
                         'status' => $status,
                         'description' => $description,
                         'facilities' => $facilities,
+                        'image' => $image,
                     ],
                 ]);
             }
             $conn->commit();
+            if ($image !== $oldImage && substr($oldImage, 0, 21) === 'assets/uploads/rooms/') {
+                $oldFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $oldImage);
+                if (is_file($oldFile)) {
+                    unlink($oldFile);
+                }
+            }
             $stmt2->close();
             header('Location: rooms.php?success=' . rawurlencode('Room updated successfully / تم تحديث الغرفة بنجاح'));
             exit();
@@ -75,7 +124,7 @@ include '../includes/header.php';
                 <?php if (!empty($error)): ?>
                     <div class="alert alert-danger"><?= h($error) ?></div>
                 <?php endif; ?>
-                <form method="POST" action="">
+                <form method="POST" action="" enctype="multipart/form-data">
                     <?php echo csrf_field(); ?>
                     <div class="mb-3">
                         <label for="status" class="form-label">الحالة / Status</label>
@@ -92,6 +141,16 @@ include '../includes/header.php';
                     <div class="mb-3">
                         <label for="facilities" class="form-label">المرافق / Facilities</label>
                         <textarea class="form-control" id="facilities" name="facilities" rows="3"><?php echo htmlspecialchars($room['facilities']); ?></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="room_image" class="form-label">صورة الغرفة من الجهاز / Room image from your device</label>
+                        <?php if (!empty($room['image'])): ?>
+                            <div class="mb-2">
+                                <img src="<?= h(room_image_url($room['image'])) ?>" alt="<?= h($room['room_name']) ?>" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;">
+                            </div>
+                        <?php endif; ?>
+                        <input type="file" class="form-control" id="room_image" name="room_image" accept="image/jpeg,image/png,image/webp,image/gif">
+                        <div class="form-text">اختر JPG أو PNG أو WebP أو GIF بحد أقصى 5 ميجابايت. الصورة تظهر في هوم الطالب والمدير والغرفة.</div>
                     </div>
                     <button type="submit" class="btn btn-primary">
                         <i class="fas fa-save"></i> حفظ التغييرات / Save Changes

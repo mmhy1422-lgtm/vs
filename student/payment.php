@@ -33,7 +33,7 @@ if ($booking['payment_status'] === 'paid') {
 }
 
 $error = '';
-$selectedPaymentMethod = 'online';
+$selectedPaymentMethod = 'wallet';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf_token();
@@ -191,8 +191,16 @@ include '../includes/header.php';
                 <p><strong>الوقت / Time:</strong> <?= h($booking['start_time']) ?> - <?= h($booking['end_time']) ?></p>
                 <p><strong>المدة / Duration:</strong> <?= h($booking['duration_hours']) ?> ساعة / hours</p>
                 <hr>
-                <h4 class="text-success"><strong>الإجمالي / Total: <?= h(number_format((float) $booking['total_amount'], 2)) ?> جنيه</strong></h4>
-                <p class="mb-0">رصيد المحفظة / Wallet balance: <?= h(number_format($walletBalance, 2)) ?> EGP</p>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span><?= h(number_format((float) $booking['price_per_hour'], 2)) ?> جنيه × <?= h(rtrim(rtrim(number_format((float) $booking['duration_hours'], 2), '0'), '.')) ?> ساعة</span>
+                    <strong><?= h(number_format((float) $booking['total_amount'], 2)) ?> جنيه</strong>
+                </div>
+                <hr>
+                <div class="payment-total d-flex justify-content-between align-items-center">
+                    <span>الإجمالي المطلوب / Total due</span>
+                    <strong><?= h(number_format((float) $booking['total_amount'], 2)) ?> <small>جنيه / EGP</small></strong>
+                </div>
+                <p class="mb-0 mt-3 text-muted">رصيد المحفظة / Wallet balance: <strong><?= h(number_format($walletBalance, 2)) ?> EGP</strong></p>
             </div>
         </div>
     </div>
@@ -206,19 +214,26 @@ include '../includes/header.php';
                     <div class="alert alert-danger" role="alert"><?= h($error) ?></div>
                 <?php endif; ?>
 
-                <form method="POST" action="" data-confirm="تأكيد الدفع؟ / Confirm this payment?" data-wallet-confirm="سيتم خصم قيمة الحجز من رصيد محفظتك. هل تريد المتابعة؟ / The booking amount will be deducted from your wallet. Continue?">
+                <form method="POST" action="" data-confirm="تأكيد الدفع؟ / Confirm this payment?" data-wallet-confirm="سيتم خصم قيمة الحجز من رصيد محفظتك. هل تريد المتابعة؟ / The booking amount will be deducted from your wallet. Continue?" data-wallet-balance="<?= h(number_format($walletBalance, 2, '.', '')) ?>" data-booking-total="<?= h(number_format((float) $booking['total_amount'], 2, '.', '')) ?>">
                     <?= csrf_field() ?>
                     <fieldset class="mb-3">
                         <legend class="form-label fs-6">اختر طريقة الدفع / Choose payment method</legend>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="payment_method" id="payWallet" value="wallet" <?= $selectedPaymentMethod === 'wallet' ? 'checked' : '' ?>>
+                                <label class="form-check-label" for="payWallet">
+                                    المحفظة / Wallet
+                                    <strong class="text-success ms-1">(<?= h(number_format($walletBalance, 2)) ?> EGP)</strong>
+                                </label>
+                            </div>
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="payment_method" id="payOnline" value="online" <?= $selectedPaymentMethod === 'online' ? 'checked' : '' ?>>
                             <label class="form-check-label" for="payOnline">بطاقة (محاكاة) / Card (simulated)</label>
                         </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="payment_method" id="payWallet" value="wallet" <?= $selectedPaymentMethod === 'wallet' ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="payWallet">المحفظة / Wallet</label>
-                        </div>
                     </fieldset>
+                    <div class="alert alert-warning" id="walletInsufficientAlert" hidden>
+                        رصيد المحفظة غير كافٍ لسداد هذا الحجز. يمكنك الشحن من صفحة المحفظة أو اختيار البطاقة.
+                        / Insufficient wallet balance. Top up or choose card.
+                    </div>
 
                     <div id="cardPaymentFields">
                         <div class="mb-3">
@@ -258,6 +273,10 @@ include '../includes/header.php';
         const methodInputs = document.querySelectorAll('input[name="payment_method"]');
         const cardFields = document.getElementById('cardPaymentFields');
         const cardInputs = cardFields.querySelectorAll('input');
+        const submitButton = paymentForm.querySelector('button[type="submit"]');
+        const insufficientAlert = document.getElementById('walletInsufficientAlert');
+        const walletBalance = Number(paymentForm.dataset.walletBalance || 0);
+        const bookingTotal = Number(paymentForm.dataset.bookingTotal || 0);
 
         function updatePaymentFields() {
             const walletSelected = document.getElementById('payWallet').checked;
@@ -266,9 +285,16 @@ include '../includes/header.php';
                 input.required = !walletSelected;
                 input.disabled = walletSelected;
             });
-            paymentForm.dataset.confirm = walletSelected
+            const insufficientWallet = walletSelected && walletBalance < bookingTotal;
+            submitButton.disabled = insufficientWallet;
+            if (insufficientAlert) {
+                insufficientAlert.hidden = !insufficientWallet;
+            }
+            paymentForm.dataset.confirm = insufficientWallet
+                ? 'رصيد المحفظة غير كافٍ لإتمام الحجز. / Insufficient wallet balance.'
+                : (walletSelected
                 ? paymentForm.dataset.walletConfirm
-                : 'تأكيد الدفع المحاكى؟ / Confirm this simulated payment?';
+                : 'تأكيد الدفع المحاكى؟ / Confirm this simulated payment?');
         }
 
         methodInputs.forEach((input) => input.addEventListener('change', updatePaymentFields));

@@ -7,7 +7,6 @@ $roleHomePages = [
     'student' => 'student/dashboard.php',
     'staff' => 'staff/bookings.php',
     'manager' => 'manager/reports.php',
-    'administrator' => 'admin/users.php',
 ];
 $loggedInRole = $_SESSION['role'] ?? null;
 if (is_string($loggedInRole) && isset($roleHomePages[$loggedInRole])) {
@@ -17,7 +16,7 @@ if (is_string($loggedInRole) && isset($roleHomePages[$loggedInRole])) {
 
 $connection = db_connect();
 $roomStmt = $connection->prepare(
-    "SELECT r.room_id, r.room_name, r.capacity, r.location, r.price_per_hour,
+    "SELECT r.room_id, r.room_name, r.capacity, r.location, r.price_per_hour, r.description, r.image,
             branch.branch_name
      FROM rooms r
      JOIN branches branch ON branch.branch_id = r.branch_id
@@ -58,15 +57,29 @@ $connection->close();
 include 'includes/header.php';
 ?>
 
-<section class="guest-hero mb-4" aria-labelledby="guestHeroHeading">
+<section class="guest-hero mb-4 reveal-on-scroll" aria-labelledby="guestHeroHeading">
     <div class="guest-hero-copy">
         <span class="guest-hero-eyebrow"><i class="fas fa-book-open"></i> <?= h(t('study_space_booking')) ?></span>
         <h1 id="guestHeroHeading"><?= h(t('guest_hero_title')) ?></h1>
         <p><?= h(t('hero_subtitle')) ?></p>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-light btn-lg" href="auth/register.php">
-                <i class="fas fa-user-plus"></i> <?= h(t('register_now')) ?>
-            </a>
+        <div class="d-flex flex-wrap gap-2 guest-hero-actions">
+            <?php if (isset($_SESSION['user_id'])): ?>
+                <a class="btn btn-light btn-lg" href="student/rooms.php">
+                    <i class="fas fa-door-open"></i> <?= h(t('browse_rooms')) ?>
+                </a>
+            <?php else: ?>
+                <a class="btn btn-light btn-lg" href="auth/login.php">
+                    <i class="fas fa-right-to-bracket"></i> <?= h(t('sign_in')) ?>
+                </a>
+                <a class="btn btn-outline-light btn-lg" href="auth/register.php">
+                    <i class="fas fa-user-plus"></i> <?= h(t('register_now')) ?>
+                </a>
+            <?php endif; ?>
+        </div>
+        <div class="hero-trust-row">
+            <span><i class="fas fa-circle-check"></i> <?= h(t('available_rooms')) ?></span>
+            <span><i class="fas fa-shield-halved"></i> <?= h(t('safe_secure')) ?? '' ?></span>
+            <span><i class="fas fa-clock"></i> <?= h(t('instant_booking')) ?? '' ?></span>
         </div>
     </div>
     <div class="guest-hero-art" aria-hidden="true">
@@ -76,8 +89,14 @@ include 'includes/header.php';
     </div>
 </section>
 
-<section class="guest-feature-grid" aria-label="<?= h(t('guest_features')) ?>">
-    <article class="guest-feature">
+<div class="home-proof-strip reveal-on-scroll" aria-label="Study room highlights">
+    <div class="proof-item"><i class="fas fa-building-columns fa-lg"></i><div><strong>Multiple branches</strong><small>Study spaces near you</small></div></div>
+    <div class="proof-item"><i class="fas fa-calendar-check fa-lg"></i><div><strong>Easy booking</strong><small>Choose a time in minutes</small></div></div>
+    <div class="proof-item"><i class="fas fa-users fa-lg"></i><div><strong>Study together</strong><small>Join public study sessions</small></div></div>
+</div>
+
+<section class="guest-feature-grid reveal-on-scroll" aria-label="<?= h(t('guest_features')) ?>">
+    <article class="guest-feature reveal-on-scroll">
         <span class="guest-feature-icon"><i class="fas fa-magnifying-glass"></i></span>
         <div>
             <h2><?= h(t('available_rooms')) ?></h2>
@@ -100,7 +119,25 @@ include 'includes/header.php';
     </article>
 </section>
 
-<section class="home-showcase-section" aria-labelledby="homeRoomsHeading">
+<section class="how-it-works reveal-on-scroll" aria-label="How it works">
+    <article class="how-card">
+        <span class="how-card-number">01</span>
+        <h3>Choose a room</h3>
+        <p>Explore spaces by branch, capacity, facilities and hourly price.</p>
+    </article>
+    <article class="how-card">
+        <span class="how-card-number">02</span>
+        <h3>Select your time</h3>
+        <p>See available time slots and choose the session that fits your schedule.</p>
+    </article>
+    <article class="how-card">
+        <span class="how-card-number">03</span>
+        <h3>Confirm and study</h3>
+        <p>Complete your booking, check in with QR, and enjoy a focused study session.</p>
+    </article>
+</section>
+
+<section class="home-showcase-section reveal-on-scroll" aria-labelledby="homeRoomsHeading">
     <div class="home-section-heading">
         <div>
             <p class="dashboard-eyebrow"><?= h(t('guest_features')) ?></p>
@@ -113,13 +150,33 @@ include 'includes/header.php';
             <?php foreach ($featuredRooms as $room): ?>
                 <div class="col-md-6 col-xl-4">
                     <article class="card home-room-card h-100">
-                        <div class="home-room-visual"><i class="fas fa-door-open"></i><span><?= h(t('available')) ?></span></div>
+                        <?php
+                        $fallbackImages = [
+                            'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=86',
+                            'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=86',
+                            'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=86',
+                        ];
+                        $roomImage = h(room_image_url($room['image'] ?? '', $fallbackImages[((int) $room['room_id'] - 1) % count($fallbackImages)]));
+                        ?>
+                        <div class="home-room-visual">
+                            <img src="<?= $roomImage ?>" alt="<?= h($room['room_name']) ?>" loading="lazy">
+                            <span><?= h(t('available')) ?></span>
+                        </div>
                         <div class="card-body">
                             <h3><?= h($room['room_name']) ?></h3>
                             <p><i class="fas fa-code-branch"></i> <?= h($room['branch_name']) ?> · <?= h($room['location']) ?></p>
                             <div class="home-room-meta">
                                 <span><i class="fas fa-users"></i> <?= h($room['capacity']) ?> <?= h(t('people')) ?></span>
                                 <strong><?= h(number_format((float) $room['price_per_hour'], 2)) ?> <?= h(t('per_hour')) ?></strong>
+                            </div>
+                            <div class="room-card-actions mt-3">
+                                <?php if (isset($_SESSION['user_id'])): ?>
+                                    <a class="btn btn-outline-primary" href="student/room_details.php?id=<?= h($room['room_id']) ?>"><i class="fas fa-eye"></i> <?= h(t('view_details')) ?></a>
+                                    <a class="btn btn-primary" href="student/reserve.php?id=<?= h($room['room_id']) ?>"><i class="fas fa-calendar-plus"></i> <?= h(t('reserve_room')) ?></a>
+                                <?php else: ?>
+                                    <a class="btn btn-outline-primary" href="auth/login.php"><i class="fas fa-eye"></i> <?= h(t('view_details')) ?></a>
+                                    <a class="btn btn-primary" href="auth/login.php"><i class="fas fa-calendar-plus"></i> <?= h(t('reserve_room')) ?></a>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </article>
@@ -165,6 +222,17 @@ include 'includes/header.php';
             <div class="col-12"><p class="text-muted"><?= h(t('no_open_sessions')) ?></p></div>
         <?php endif; ?>
     </div>
+</section>
+
+<section class="home-cta reveal-on-scroll">
+    <div>
+        <h2>Ready to find your perfect study space?</h2>
+        <p>Create an account and make your next study session effortless.</p>
+    </div>
+    <a class="btn btn-light btn-lg" href="<?= isset($_SESSION['user_id']) ? 'student/rooms.php' : 'auth/register.php' ?>">
+        <?= isset($_SESSION['user_id']) ? h(t('browse_rooms')) : h(t('register_now')) ?>
+        <i class="fas fa-arrow-left ms-2"></i>
+    </a>
 </section>
 
 <?php include 'includes/footer.php'; ?>

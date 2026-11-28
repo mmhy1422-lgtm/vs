@@ -2,7 +2,7 @@
 session_start();
 require_once '../includes/functions.php';
 require_once '../config/database.php';
-requireRole('staff');
+requireRole(['staff', 'manager']);
 $connection = db_connect();
 $attendanceSchemaReady = phase4_attendance_schema_ready($connection);
 

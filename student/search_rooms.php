@@ -22,7 +22,7 @@ if ($minimumCapacity === false || $minimumCapacity < 0 || $maximumPrice === fals
 
 $searchPattern = '%' . $search . '%';
 $stmt = $conn->prepare(
-    "SELECT r.room_id, r.room_name, r.capacity, r.location, r.description, r.facilities, r.price_per_hour,
+    "SELECT r.room_id, r.room_name, r.capacity, r.location, r.description, r.facilities, r.price_per_hour, r.image,
             b.branch_name
      FROM rooms r
      JOIN branches b ON b.branch_id = r.branch_id

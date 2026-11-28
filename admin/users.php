@@ -2,7 +2,7 @@
 session_start();
 require_once '../includes/functions.php';
 require_once '../config/database.php';
-requireRole('administrator');
+requireRole('manager');
 
 $conn = db_connect();
 $stmt = $conn->prepare("SELECT * FROM users ORDER BY role, created_at DESC");
@@ -45,11 +45,7 @@ include '../includes/header.php';
                             <td><?php echo htmlspecialchars($user['email']); ?></td>
                             <td><?php echo htmlspecialchars($user['phone']); ?></td>
                             <td>
-                                <span class="badge bg-<?php 
-                                    echo $user['role'] == 'administrator' ? 'danger' : 
-                                         ($user['role'] == 'manager' ? 'warning' : 
-                                         ($user['role'] == 'staff' ? 'info' : 'primary')); 
-                                ?>">
+                                <span class="badge bg-<?php echo $user['role'] == 'manager' ? 'warning' : ($user['role'] == 'staff' ? 'info' : 'primary'); ?>">
                                     <?php echo ucfirst($user['role']); ?>
                                 </span>
                             </td>

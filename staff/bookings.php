@@ -2,7 +2,7 @@
 session_start();
 require_once '../includes/functions.php';
 require_once '../config/database.php';
-requireRole('staff');
+requireRole(['staff', 'manager']);
 
 $conn = db_connect();
 $stmt = $conn->prepare("SELECT b.*, r.room_name, u.full_name, u.email FROM bookings b JOIN rooms r ON b.room_id = r.room_id JOIN users u ON b.user_id = u.user_id ORDER BY b.created_at DESC");

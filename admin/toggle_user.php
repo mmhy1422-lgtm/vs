@@ -2,7 +2,7 @@
 session_start();
 require_once '../includes/functions.php';
 require_once '../config/database.php';
-requireRole('administrator');
+requireRole('manager');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -53,7 +53,7 @@ try {
     exit();
 } catch (mysqli_sql_exception $exception) {
     $conn->rollback();
-    error_log('Administrator user status change failed: ' . $exception->getMessage());
+    error_log('Manager user status change failed: ' . $exception->getMessage());
     $conn->close();
     header('Location: users.php?error=' . rawurlencode('Could not update user status'));
     exit();

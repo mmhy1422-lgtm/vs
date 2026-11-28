@@ -25,7 +25,7 @@ $upcomingBookings = $upcomingStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $upcomingStmt->close();
 
 $featuredRoomsStmt = $connection->prepare(
-    "SELECT r.room_id, r.room_name, r.capacity, r.location, r.price_per_hour,
+    "SELECT r.room_id, r.room_name, r.capacity, r.location, r.price_per_hour, r.image,
             branch.branch_name
      FROM rooms r
      JOIN branches branch ON branch.branch_id = r.branch_id
@@ -165,7 +165,18 @@ include '../includes/header.php';
                 <?php foreach ($featuredRooms as $room): ?>
                     <div class="col-md-6 col-xl-4">
                         <article class="card home-room-card h-100">
-                            <div class="home-room-visual"><i class="fas fa-door-open"></i><span><?= h(t('available')) ?></span></div>
+                            <?php
+                            $dashboardFallback = [
+                                'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=86',
+                                'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=86',
+                                'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=86',
+                            ];
+                            $dashboardImage = h(room_image_url($room['image'] ?? '', $dashboardFallback[((int) $room['room_id'] - 1) % count($dashboardFallback)]));
+                            ?>
+                            <div class="home-room-visual">
+                                <img src="<?= $dashboardImage ?>" alt="<?= h($room['room_name']) ?>" loading="lazy">
+                                <span><?= h(t('available')) ?></span>
+                            </div>
                             <div class="card-body">
                                 <h3><?= h($room['room_name']) ?></h3>
                                 <p><i class="fas fa-code-branch"></i> <?= h($room['branch_name']) ?> · <?= h($room['location']) ?></p>
