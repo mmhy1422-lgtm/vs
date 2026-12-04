@@ -20,6 +20,7 @@ A web-based Study Room Booking System developed with PHP and MySQL for managing 
 - إدارة الحجوزات (تأكيد أو إلغاء) ومسح QR لتسجيل الحضور والانصراف / Manage bookings (confirm or cancel) and scan QR for check-in/check-out
 
 ### للمدير / Manager
+- إضافة غرف مذاكرة جديدة وربطها بفرع، وإدارة بيانات الغرف والصور / Add study rooms, assign them to a branch, and manage room details and photos
 - عرض جميع الغرف والحجوزات / View all rooms and bookings
 - تقارير الاستخدام والإيرادات / Usage reports and revenue
 
@@ -30,18 +31,27 @@ A web-based Study Room Booking System developed with PHP and MySQL for managing 
 ## طريقة التشغيل / Installation
 
 1. انسخ المشروع إلى `C:\xampp\htdocs\vs` (أو إلى مجلد الويب المقابل في WAMP/Linux).
-2. عند اختلاف إعدادات MySQL عن XAMPP الافتراضية، حدّث `DB_HOST` و`DB_USER` و`DB_PASS` في `config/database.php`. شغّل Apache وMySQL من لوحة XAMPP، ثم افتح `http://localhost/vs/setup.php` مرة واحدة لإنشاء قاعدة `study_room_booking` والجداول الأساسية والبيانات التجريبية.
-3. خذ نسخة احتياطية من قاعدة البيانات، ثم افتح phpMyAdmin واختر `study_room_booking`. نفّذ ملفات الترحيل التالية **مرة واحدة فقط وبالترتيب**:
+2. عند اختلاف إعدادات MySQL عن XAMPP الافتراضية، حدّث `DB_HOST` و`DB_USER` و`DB_PASS` في `config/database.php`. شغّل Apache وMySQL من لوحة XAMPP.
+3. قبل فتح صفحة الإعداد، اضبط بيانات حسابي المدير والموظف في بيئة Apache، ولا تحفظ كلمات المرور في ملفات المشروع. مثال في إعداد Apache المحلي:
+   ```apache
+   SetEnv STUDYROOM_MANAGER_EMAIL "manager@example.com"
+   SetEnv STUDYROOM_MANAGER_PASSWORD "replace-with-a-long-random-password"
+   SetEnv STUDYROOM_STAFF_EMAIL "staff@example.com"
+   SetEnv STUDYROOM_STAFF_PASSWORD "replace-with-a-different-long-random-password"
+   ```
+   استخدم كلمات مرور عشوائية بطول 12 حرفاً على الأقل. إذا لم تُضبط هذه المتغيرات، لن تُنشأ حسابات المدير والموظف تلقائياً.
+4. شغّل Apache بعد ضبط المتغيرات، ثم افتح `http://localhost/vs/setup.php` مرة واحدة لإنشاء قاعدة `study_room_booking` والجداول الأساسية والبيانات التجريبية. سجّل الدخول ببيانات الحسابات التي أعددتها، وأنشئ حساب الطالب من صفحة التسجيل.
+5. خذ نسخة احتياطية من قاعدة البيانات، ثم افتح phpMyAdmin واختر `study_room_booking`. نفّذ ملفات الترحيل التالية **مرة واحدة فقط وبالترتيب**:
    1. `migrations/phase2_advanced_features.sql`
    2. `migrations/phase2_study_buddies.sql`
    3. `migrations/phase3_communication_analytics.sql`
    4. `migrations/phase4_final_features.sql`
-4. أنشئ قيمتين سريتين عشوائيتين (مثلاً عبر `php -r "echo bin2hex(random_bytes(32));"`) واضبطهما في بيئة Apache قبل إعادة تشغيله:
+6. أنشئ قيمتين سريتين عشوائيتين (مثلاً عبر `php -r "echo bin2hex(random_bytes(32));"`) واضبطهما في بيئة Apache قبل إعادة تشغيله:
    - `BOOKING_QR_SECRET`: مفتاح توقيع رموز حضور الحجوزات.
    - `ROOM_STATUS_API_TOKEN`: مفتاح وصول API حالة الغرف.
 
    على XAMPP يمكن تعريفهما في إعداد Apache باستخدام `SetEnv BOOKING_QR_SECRET "..."` و`SetEnv ROOM_STATUS_API_TOKEN "..."`، ثم إعادة تشغيل Apache. لا تحفظ المفاتيح في ملفات المشروع أو المستودع. يجب أن يكون طول كل قيمة 32 حرفاً على الأقل.
-5. افتح `http://localhost/vs/`. استخدم حساباً تجريبياً من الجدول أدناه، وأنشئ حساب الطالب من صفحة التسجيل.
+7. افتح `http://localhost/vs/`.
 
 ### إعداد واستخدام ميزات Phase 4
 
@@ -49,13 +59,7 @@ A web-based Study Room Booking System developed with PHP and MySQL for managing 
 - التبديل بين العربية والإنجليزية متاح من الشريط العلوي، ويُحفظ في الجلسة وفي `users.language_pref` بعد تسجيل الدخول.
 - واجهة حالة الغرف: `GET /vs/api/room_status.php?room_id=1`. أرسل الترويسة `X-API-Token: <ROOM_STATUS_API_TOKEN>` أو `Authorization: Bearer <ROOM_STATUS_API_TOKEN>`. تعيد الواجهة `availability` و`current_session.user_name` و`current_session.remaining_seconds`. لا تضع المفتاح في شفرة متصفح عامة.
 
-## حسابات تجريبية / Demo Accounts
-
-| الدور / Role | البريد الإلكتروني / Email | كلمة المرور / Password |
-|---|---|---|
-| المدير / Manager | manager@studyroom.com | manager123 |
-| الموظف / Staff | staff@studyroom.com | staff123 |
-| الطالب / Student | يُنشأ من صفحة التسجيل / Register in the app | يختار الطالب كلمة المرور / Chosen during registration |
+تُنشأ حسابات المدير والموظف فقط عند ضبط بياناتهما في بيئة Apache قبل التهيئة. يُنشأ حساب الطالب من صفحة التسجيل.
 
 ## هيكل الملفات / File Structure
 
@@ -96,6 +100,7 @@ study-room-booking/
 - **زائر / Guest:** الصفحة الرئيسية → تسجيل الدخول أو إنشاء حساب.
 - **طالب / Student:** تسجيل الدخول → اختيار الفرع والبحث في الغرف → تفاصيل الغرفة → حجز التاريخ والوقت والغرض → الدفع المحاكى أو المحفظة → تأكيد الحجز. ويمكن للطالب شحن رصيد تجريبي ومراجعة المعاملات أو إلغاء حجز مؤكد من صفحة حجوزاتي.
 - **موظف / Staff:** إدارة الغرف والحجوزات، وتحديث بيانات الغرف أو حالة الحجوزات، ومسح QR للحضور والانصراف.
-- **مدير / Manager:** إدارة المستخدمين والغرف والحجوزات وفتح تقارير الاستخدام والإيرادات ومسح QR.
+- **مدير / Manager:** إضافة الغرف من إدارة الغرف، ومراجعة التغييرات نفسها التي تظهر للموظفين والطلاب، وإدارة المستخدمين والحجوزات والتقارير ومسح QR. لا تظهر الغرفة للطلاب للحجز إلا إذا كانت متاحة وكان فرعها نشطًا.
+- صور الغرف الافتراضية وصور الغرف التجريبية هي صور فوتوغرافية لمساحات اجتماعات ومذاكرة. يستطيع المدير رفع صورة خاصة لكل غرفة عند إضافتها، ويستطيع الموظف أو المدير تحديثها لاحقًا.
 
 تدفق الحجز الحالي موجود في `student/rooms.php` و`student/room_details.php` و`student/reserve.php` و`student/payment.php` و`student/booking_confirmation.php`. شغّل كل ترحيل مرة واحدة فقط وبالترتيب بعد تهيئة قاعدة البيانات؛ كل مرحلة تعتمد على الجداول التي أنشأتها المراحل السابقة.

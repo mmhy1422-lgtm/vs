@@ -30,9 +30,9 @@ include '../includes/header.php';
 
 <?php
 $fallbackGallery = [
-    'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=88',
-    'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=86',
-    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=86',
+    default_room_image_url($room['room_id']),
+    default_room_image_url((int) $room['room_id'] + 1),
+    default_room_image_url((int) $room['room_id'] + 2),
 ];
 $mainImage = h(room_image_url($room['image'] ?? '', $fallbackGallery[0]));
 $galleryId = (int) $room['room_id'];

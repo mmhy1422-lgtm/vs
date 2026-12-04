@@ -5,10 +5,10 @@
     --surface-muted: #f1f5f9;
     --text-main: #172033;
     --text-muted: #64748b;
-    --border: #e2e8f0;
+    --border: #cbd5e1;
     --primary: #2563eb;
     --primary-soft: #eff6ff;
-    --success: #10b981;
+    --success: #047857;
     --success-soft: #ecfdf5;
     --sidebar-bg: #0f172a;
     --sidebar-muted: #a7b3c8;
@@ -314,7 +314,12 @@ body::after {
 }
 
 :root[data-theme="light"] .sidebar-section-label {
-    color: #94a3b8;
+    color: #64748b;
+}
+
+:root[data-theme="light"] .sidebar-section-label span,
+:root[data-theme="light"] .sidebar-link small {
+    color: #64748b;
 }
 
 :root[data-theme="light"] .sidebar-link {
@@ -333,7 +338,7 @@ body::after {
 }
 
 :root[data-theme="light"] .sidebar-footer {
-    border-top-color: rgba(148, 163, 184, 0.22);
+    border-top-color: var(--border);
 }
 
 :root[data-theme="light"] .text-muted,
@@ -373,7 +378,7 @@ body::after {
     --surface-muted: #263449;
     --text-main: #e2e8f0;
     --text-muted: #a3b1c6;
-    --border: #334155;
+    --border: #475569;
     --primary: #60a5fa;
     --primary-soft: #1e3a5f;
     --success: #34d399;
@@ -636,13 +641,13 @@ html[dir="rtl"] .app-main {
 :root[data-theme="light"] {
     --glass-bg: rgba(255, 255, 255, 0.58);
     --glass-bg-strong: rgba(255, 255, 255, 0.72);
-    --glass-border: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(100, 116, 139, 0.38);
 }
 
 :root[data-theme="dark"] {
     --glass-bg: rgba(30, 41, 59, 0.48);
     --glass-bg-strong: rgba(30, 41, 59, 0.64);
-    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-border: rgba(148, 163, 184, 0.38);
 }
 
 .app-topbar,
@@ -760,7 +765,7 @@ html[dir="rtl"] .app-main {
     padding: 0 4px;
     border: 2px solid var(--surface);
     border-radius: 999px;
-    background: #ef4444;
+    background: #dc2626;
     color: #fff;
     font-family: Arial, sans-serif;
     font-size: 9px;
@@ -1489,7 +1494,8 @@ html[dir="rtl"] .app-main {
 }
 
 .text-muted,
-.text-secondary {
+.text-secondary,
+.form-text {
     color: var(--text-muted) !important;
 }
 
@@ -1524,7 +1530,7 @@ html[dir="rtl"] .app-main {
 
 .form-control:focus,
 .form-select:focus {
-    border-color: var(--primary);
+    border-color: var(--primary) !important;
     background-color: var(--surface);
     color: var(--text-main);
     box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--primary) 18%, transparent);
@@ -1622,7 +1628,7 @@ html[dir="rtl"] .app-main {
 .wallet-balance-card {
     overflow: hidden;
     border: 0;
-    background: linear-gradient(135deg, var(--primary), #4a86d8);
+    background: linear-gradient(135deg, var(--primary), #1d4ed8) !important;
     color: #fff;
 }
 
@@ -1638,7 +1644,11 @@ html[dir="rtl"] .app-main {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.1em;
-    opacity: 0.8;
+    opacity: 1;
+}
+
+.wallet-balance-card .text-muted {
+    color: rgba(255, 255, 255, 0.86) !important;
 }
 
 .wallet-amount {
@@ -1828,6 +1838,34 @@ html[dir="rtl"] .app-main {
     border-color: #743d49;
     background-color: #45232b;
     color: #ffd3da;
+}
+
+:root[data-theme="dark"] .wallet-balance-card {
+    background: linear-gradient(135deg, #1d4ed8, #1e40af) !important;
+}
+
+:root[data-theme="dark"] .btn-primary,
+:root[data-theme="dark"] .topbar-login,
+:root[data-theme="dark"] .time-slot-button.selected,
+:root[data-theme="dark"] .booking-step.is-active > span,
+:root[data-theme="dark"] .booking-step.is-complete > span {
+    color: #0f172a !important;
+}
+
+:root[data-theme="dark"] .text-primary {
+    color: var(--primary) !important;
+}
+
+:root[data-theme="dark"] .text-dark {
+    color: var(--text-main) !important;
+}
+
+:root[data-theme="dark"] .text-success {
+    color: var(--success) !important;
+}
+
+:root[data-theme="dark"] .text-danger {
+    color: #f87171 !important;
 }
 
 .sidebar-collapsed .app-sidebar {

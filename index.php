@@ -23,7 +23,7 @@ $roomStmt = $connection->prepare(
      WHERE r.status = 'available'
        AND branch.status = 'active'
      ORDER BY r.room_id
-     LIMIT 3"
+     LIMIT 6"
 );
 $roomStmt->execute();
 $featuredRooms = $roomStmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -151,12 +151,7 @@ include 'includes/header.php';
                 <div class="col-md-6 col-xl-4">
                     <article class="card home-room-card h-100">
                         <?php
-                        $fallbackImages = [
-                            'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=86',
-                            'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=86',
-                            'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=86',
-                        ];
-                        $roomImage = h(room_image_url($room['image'] ?? '', $fallbackImages[((int) $room['room_id'] - 1) % count($fallbackImages)]));
+                        $roomImage = h(room_image_url($room['image'] ?? '', default_room_image_url($room['room_id'])));
                         ?>
                         <div class="home-room-visual">
                             <img src="<?= $roomImage ?>" alt="<?= h($room['room_name']) ?>" loading="lazy">

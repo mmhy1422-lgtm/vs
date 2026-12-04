@@ -104,15 +104,6 @@ include '../includes/header.php';
                 </div>
             </div>
         </div>
-        <div class="card mt-3">
-            <div class="card-body">
-                <h6 class="card-title"><?= h(t('demo_accounts')) ?>:</h6>
-                <small>
-                    <strong><?= h(t('manager')) ?>:</strong> manager@studyroom.com / manager123<br>
-                    <strong><?= h(t('staff')) ?>:</strong> staff@studyroom.com / staff123
-                </small>
-            </div>
-        </div>
     </div>
 </div>
 

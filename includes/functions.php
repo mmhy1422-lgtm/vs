@@ -196,9 +196,23 @@ function room_image_url($image, $fallback = '') {
             $appBasePath = dirname($appBasePath);
         }
         $appBasePath = rtrim($appBasePath, '/');
-        return ($appBasePath === '' ? '' : $appBasePath) . '/' . $image;
+        $localImagePath = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $image);
+        $modifiedAt = is_file($localImagePath) ? filemtime($localImagePath) : false;
+        $cacheVersion = $modifiedAt === false ? '' : '?v=' . $modifiedAt;
+
+        return ($appBasePath === '' ? '' : $appBasePath) . '/' . $image . $cacheVersion;
     }
     return $image;
+}
+
+function default_room_image_url($roomId) {
+    $images = [
+        'assets/uploads/rooms/study-room-default-1.jpg',
+        'assets/uploads/rooms/study-room-default-2.jpg',
+    ];
+    $imageIndex = ((int) $roomId % count($images) + count($images)) % count($images);
+
+    return room_image_url($images[$imageIndex]);
 }
 
 function csrf_token() {

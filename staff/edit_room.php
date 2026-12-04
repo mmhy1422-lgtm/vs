@@ -17,6 +17,8 @@ if (!$room) {
     exit();
 }
 
+$roomImagePreview = room_image_url($room['image'] ?? '', default_room_image_url($room_id));
+
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     require_csrf_token();
     $status = sanitize($_POST['status']);
@@ -144,13 +146,11 @@ include '../includes/header.php';
                     </div>
                     <div class="mb-3">
                         <label for="room_image" class="form-label">صورة الغرفة من الجهاز / Room image from your device</label>
-                        <?php if (!empty($room['image'])): ?>
-                            <div class="mb-2">
-                                <img src="<?= h(room_image_url($room['image'])) ?>" alt="<?= h($room['room_name']) ?>" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;">
-                            </div>
-                        <?php endif; ?>
+                        <div class="mb-2">
+                            <img src="<?= h($roomImagePreview) ?>" alt="<?= h($room['room_name']) ?>" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;">
+                        </div>
                         <input type="file" class="form-control" id="room_image" name="room_image" accept="image/jpeg,image/png,image/webp,image/gif">
-                        <div class="form-text">اختر JPG أو PNG أو WebP أو GIF بحد أقصى 5 ميجابايت. الصورة تظهر في هوم الطالب والمدير والغرفة.</div>
+                        <div class="form-text">اختر صورة غرفة مذاكرة حقيقية بصيغة JPG أو PNG أو WebP أو GIF بحد أقصى 5 ميجابايت. الصورة تظهر في الإدارة والطالب والصفحة الرئيسية.</div>
                     </div>
                     <button type="submit" class="btn btn-primary">
                         <i class="fas fa-save"></i> حفظ التغييرات / Save Changes

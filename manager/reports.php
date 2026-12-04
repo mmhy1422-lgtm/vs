@@ -10,7 +10,8 @@ $statsStmt = $conn->prepare(
     "SELECT COUNT(*) AS total_bookings,
             SUM(status IN ('confirmed', 'checked_in')) AS confirmed_bookings,
             SUM(status = 'completed') AS completed_bookings,
-            COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total_amount ELSE 0 END), 0) AS total_revenue
+            COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total_amount ELSE 0 END), 0) AS total_revenue,
+            COUNT(CASE WHEN purpose LIKE 'DEMO DASHBOARD - %' THEN 1 END) AS demo_bookings
      FROM bookings"
 );
 $statsStmt->execute();
@@ -19,6 +20,7 @@ $total_bookings = $stats['total_bookings'];
 $confirmed_bookings = $stats['confirmed_bookings'] ?? 0;
 $completed_bookings = $stats['completed_bookings'] ?? 0;
 $total_revenue = $stats['total_revenue'];
+$demo_bookings = (int) ($stats['demo_bookings'] ?? 0);
 
 $usersStmt = $conn->prepare("SELECT COUNT(*) AS total FROM users WHERE role = 'student'");
 $usersStmt->execute();
@@ -139,6 +141,14 @@ include '../includes/header.php';
     <h2><i class="fas fa-chart-bar"></i> تقارير الاستخدام / Usage Reports</h2>
 </div>
 
+<?php if ($demo_bookings > 0): ?>
+    <p class="small text-muted mb-3">
+        <i class="fas fa-circle-info"></i>
+        تتضمن الإحصائيات <?= h($demo_bookings) ?> حجزًا تجريبيًا (DEMO)؛ مبالغها لا تمثل إيرادات فعلية.
+        / Stats include <?= h($demo_bookings) ?> demo bookings; their amounts are not real revenue.
+    </p>
+<?php endif; ?>
+
 <div class="row mb-4">
     <div class="col-md-2">
         <div class="card bg-primary text-white text-center">
@@ -191,25 +201,25 @@ include '../includes/header.php';
 </div>
 
 <div class="row g-4 mb-4">
-    <div class="col-lg-7">
+    <div class="col-lg-6">
         <section class="card h-100">
             <div class="card-header">
                 <h5 class="mb-0"><i class="fas fa-chart-column"></i> الازدحام حسب الساعة / Occupancy by hour</h5>
             </div>
             <div class="card-body">
-                <p class="small text-muted">نسبة دقائق الحجز من السعة المتاحة خلال آخر 30 يوماً، ضمن ساعات العمل 08:00–22:00.</p>
+                <p class="small text-muted">نسبة الإشغال خلال آخر 30 يوماً. مقياس المحور يتكيف مع أعلى قيمة لتوضيح الفروق، والنسب المعروضة فعلية.</p>
                 <canvas id="hourlyOccupancyChart" height="120" role="img" aria-label="Hourly room occupancy over the last 30 days"></canvas>
                 <div id="hourlyOccupancyFallback" class="occupancy-fallback" hidden></div>
             </div>
         </section>
     </div>
-    <div class="col-lg-5">
+    <div class="col-lg-6">
         <section class="card h-100">
             <div class="card-header">
                 <h5 class="mb-0"><i class="fas fa-chart-pie"></i> الازدحام حسب اليوم / Occupancy by weekday</h5>
             </div>
             <div class="card-body">
-                <p class="small text-muted">نسبة استخدام سعة الغرف خلال ساعات العمل، محسوبة لكل يوم أسبوع على حدة.</p>
+                <p class="small text-muted">نسبة الإشغال لكل يوم أسبوع. مقياس المحور يتكيف مع أعلى قيمة لتوضيح الفروق، والنسب المعروضة فعلية.</p>
                 <canvas id="weekdayOccupancyChart" height="180" role="img" aria-label="Weekday room occupancy over the last 30 days"></canvas>
                 <div id="weekdayOccupancyFallback" class="occupancy-fallback occupancy-fallback-horizontal" hidden></div>
             </div>
@@ -252,6 +262,13 @@ include '../includes/header.php';
         const hourlyValues = <?= json_encode($hourOccupancy, JSON_NUMERIC_CHECK) ?>;
         const weekdayLabels = <?= json_encode($weekdayLabels, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
         const weekdayValues = <?= json_encode($weekdayOccupancy, JSON_NUMERIC_CHECK) ?>;
+        const getAxisMax = values => {
+            const peak = values.reduce((max, value) => Math.max(max, Number(value) || 0), 0);
+            return peak === 0 ? 1 : Math.ceil(peak * 1.25);
+        };
+        const hourlyAxisMax = getAxisMax(hourlyValues);
+        const weekdayAxisMax = getAxisMax(weekdayValues);
+        const scaledBarSize = (value, axisMax) => Math.max(0, Math.min(100, (Number(value) || 0) / axisMax * 100));
 
         const hourlyCanvas = document.getElementById('hourlyOccupancyChart');
         const weekdayCanvas = document.getElementById('weekdayOccupancyChart');
@@ -264,17 +281,19 @@ include '../includes/header.php';
             hourlyFallback.hidden = false;
             weekdayFallback.hidden = false;
             hourlyFallback.innerHTML = hourlyLabels.map((label, index) => {
-                const value = Math.max(0, Math.min(100, Number(hourlyValues[index]) || 0));
-                return `<div class="occupancy-bar-row"><span>${label}</span><div><i style="height:${value}%;width:${value}%"></i></div><strong>${value}%</strong></div>`;
+                const value = Math.max(0, Number(hourlyValues[index]) || 0);
+                const barSize = scaledBarSize(value, hourlyAxisMax);
+                return `<div class="occupancy-bar-row"><span>${label}</span><div><i style="height:${barSize}%;width:100%"></i></div><strong>${value}%</strong></div>`;
             }).join('');
             weekdayFallback.innerHTML = weekdayLabels.map((label, index) => {
-                const value = Math.max(0, Math.min(100, Number(weekdayValues[index]) || 0));
-                return `<div class="occupancy-bar-row"><span>${label}</span><div><i style="width:${value}%"></i></div><strong>${value}%</strong></div>`;
+                const value = Math.max(0, Number(weekdayValues[index]) || 0);
+                const barSize = scaledBarSize(value, weekdayAxisMax);
+                return `<div class="occupancy-bar-row"><span>${label}</span><div><i style="width:${barSize}%"></i></div><strong>${value}%</strong></div>`;
             }).join('');
             return;
         }
 
-        new Chart(document.getElementById('hourlyOccupancyChart'), {
+        const hourlyChart = new Chart(hourlyCanvas, {
             type: 'bar',
             data: {
                 labels: hourlyLabels,
@@ -289,14 +308,24 @@ include '../includes/header.php';
             },
             options: {
                 responsive: true,
+                color: getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim(),
                 scales: {
-                    y: { beginAtZero: true, suggestedMax: 100, title: { display: true, text: 'الإشغال / Occupancy (%)' } }
+                    x: {},
+                    y: {
+                        beginAtZero: true,
+                        max: hourlyAxisMax,
+                        ticks: { callback: value => `${value}%` },
+                        title: { display: true, text: 'الإشغال / Occupancy (%)' }
+                    }
                 },
-                plugins: { legend: { display: false } }
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: context => `${Number(context.raw).toFixed(2)}%` } }
+                }
             }
         });
 
-        new Chart(document.getElementById('weekdayOccupancyChart'), {
+        const weekdayChart = new Chart(weekdayCanvas, {
             type: 'bar',
             data: {
                 labels: weekdayLabels,
@@ -312,12 +341,45 @@ include '../includes/header.php';
             options: {
                 indexAxis: 'y',
                 responsive: true,
+                color: getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim(),
                 scales: {
-                    x: { beginAtZero: true, suggestedMax: 100, title: { display: true, text: 'الإشغال / Occupancy (%)' } }
+                    x: {
+                        beginAtZero: true,
+                        max: weekdayAxisMax,
+                        ticks: { callback: value => `${value}%` },
+                        title: { display: true, text: 'الإشغال / Occupancy (%)' }
+                    },
+                    y: {}
                 },
-                plugins: { legend: { display: false } }
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: context => `${Number(context.raw).toFixed(2)}%` } }
+                }
             }
         });
+
+        const updateChartTheme = () => {
+            const styles = getComputedStyle(document.documentElement);
+            const textColor = styles.getPropertyValue('--text-muted').trim();
+            const gridColor = styles.getPropertyValue('--border').trim();
+
+            [hourlyChart, weekdayChart].forEach(chart => {
+                chart.options.color = textColor;
+                Object.values(chart.options.scales).forEach(scale => {
+                    scale.ticks.color = textColor;
+                    scale.grid.color = gridColor;
+                    scale.border.color = gridColor;
+                    scale.title.color = textColor;
+                });
+                chart.update('none');
+            });
+        };
+
+        new MutationObserver(updateChartTheme).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-theme']
+        });
+        updateChartTheme();
     })();
 </script>
 

@@ -50,11 +50,7 @@ include '../includes/header.php';
                                 </span>
                             </td>
                             <td>
-                                <?php if (!empty($room['image'])): ?>
-                                    <img src="<?= h(room_image_url($room['image'])) ?>" alt="<?= h($room['room_name']) ?>" style="width:72px;height:52px;object-fit:cover;border-radius:8px;">
-                                <?php else: ?>
-                                    <span class="text-muted">لا توجد صورة</span>
-                                <?php endif; ?>
+                                <img src="<?= h(room_image_url($room['image'] ?? '', default_room_image_url($room['room_id']))) ?>" alt="<?= h($room['room_name']) ?>" style="width:72px;height:52px;object-fit:cover;border-radius:8px;">
                             </td>
                             <td>
                                 <a href="edit_room.php?id=<?php echo h($room['room_id']); ?>" class="btn btn-sm btn-primary">

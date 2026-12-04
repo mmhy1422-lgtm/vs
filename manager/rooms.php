@@ -14,6 +14,7 @@ include '../includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2><i class="fas fa-door-open"></i> الغرف / Rooms Management</h2>
+    <a href="../admin/rooms.php" class="btn btn-success"><i class="fas fa-plus"></i> إضافة وإدارة الغرف / Add & Manage Rooms</a>
 </div>
 
 <div class="card">
@@ -46,11 +47,7 @@ include '../includes/header.php';
                                 </span>
                             </td>
                             <td>
-                                <?php if (!empty($room['image'])): ?>
-                                    <img src="<?= h(room_image_url($room['image'])) ?>" alt="<?= h($room['room_name']) ?>" style="width:72px;height:52px;object-fit:cover;border-radius:8px;">
-                                <?php else: ?>
-                                    <span class="text-muted">لا توجد صورة</span>
-                                <?php endif; ?>
+                                <img src="<?= h(room_image_url($room['image'] ?? '', default_room_image_url($room['room_id']))) ?>" alt="<?= h($room['room_name']) ?>" style="width:72px;height:52px;object-fit:cover;border-radius:8px;">
                             </td>
                             <td>
                                 <a href="../staff/edit_room.php?id=<?= h($room['room_id']) ?>" class="btn btn-sm btn-primary">

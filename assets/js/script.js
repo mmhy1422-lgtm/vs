@@ -294,20 +294,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
             roomResults.innerHTML = rooms.map(function(room) {
                 const roomId = encodeURIComponent(String(room.room_id));
-                const fallbackImages = [
-                    'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=86',
-                    'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=86',
-                    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=86'
-                ];
-                let roomImage = room.image || fallbackImages[(Number(room.room_id) - 1) % fallbackImages.length];
-                if (roomImage && roomImage.indexOf('assets/') === 0) {
-                    roomImage = (window.APP_BASE_URL || '') + '/' + roomImage;
-                }
                 return `
                     <div class="col-md-6 col-lg-4 mb-4 room-result">
                         <div class="card room-card h-100">
                             <div class="room-card-image">
-                                <img src="${escapeHtml(roomImage)}" alt="${escapeHtml(room.room_name)}" loading="lazy">
+                                <img src="${escapeHtml(room.image_url)}" alt="${escapeHtml(room.room_name)}" loading="lazy">
                                 <span>${escapeHtml(text.available || 'Available')}</span>
                             </div>
                             <div class="card-body">

@@ -37,7 +37,12 @@ include '../includes/header.php';
                     <?php while($booking = $result->fetch_assoc()): ?>
                         <tr>
                             <td>#<?php echo h($booking['booking_id']); ?></td>
-                            <td><?php echo htmlspecialchars($booking['full_name']); ?></td>
+                            <td>
+                                <?php echo h($booking['full_name']); ?>
+                                <?php if (strpos((string) ($booking['purpose'] ?? ''), 'DEMO DASHBOARD -') === 0): ?>
+                                    <span class="badge bg-secondary">DEMO</span>
+                                <?php endif; ?>
+                            </td>
                             <td><?php echo htmlspecialchars($booking['room_name']); ?></td>
                             <td><?php echo h($booking['booking_date']); ?></td>
                             <td><?php echo h($booking['start_time']); ?> - <?php echo h($booking['end_time']); ?></td>

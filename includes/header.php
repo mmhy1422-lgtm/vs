@@ -29,7 +29,7 @@ $navigation = [
         ['staff/checkin.php', 'fa-qrcode', 'scan_qr'],
     ],
     'manager' => [
-        ['manager/rooms.php', 'fa-door-open', 'rooms'],
+        ['admin/rooms.php', 'fa-door-open', 'rooms'],
         ['manager/bookings.php', 'fa-list', 'bookings'],
         ['manager/reports.php', 'fa-chart-bar', 'reports'],
         ['admin/users.php', 'fa-users', 'manage_users'],

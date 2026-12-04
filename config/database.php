@@ -96,15 +96,27 @@ $conn->query($sql_payments);
 $conn->query("UPDATE users SET role = 'manager' WHERE role = 'administrator'");
 $conn->query("ALTER TABLE users MODIFY role ENUM('student', 'staff', 'manager') NOT NULL DEFAULT 'student'");
 
-// Insert default admin if not exists
+// Seed role accounts only when credentials are provided through the environment.
 $defaultUsers = [
-    ['Study Room Manager', 'manager@studyroom.com', 'manager123', 'manager'],
-    ['Room Staff', 'staff@studyroom.com', 'staff123', 'staff'],
+    ['Study Room Manager', getenv('STUDYROOM_MANAGER_EMAIL'), getenv('STUDYROOM_MANAGER_PASSWORD'), 'manager'],
+    ['Room Staff', getenv('STUDYROOM_STAFF_EMAIL'), getenv('STUDYROOM_STAFF_PASSWORD'), 'staff'],
 ];
 $findUser = $conn->prepare("SELECT user_id FROM users WHERE role = ? LIMIT 1");
 $insertUser = $conn->prepare("INSERT INTO users (full_name, email, password, role, status) VALUES (?, ?, ?, ?, 'active')");
 
 foreach ($defaultUsers as [$fullName, $email, $plainPassword, $role]) {
+    $email = trim((string) $email);
+    $plainPassword = (string) $plainPassword;
+    if ($email === '' && $plainPassword === '') {
+        continue;
+    }
+    if ($email === '' || $plainPassword === '') {
+        throw new RuntimeException('Both email and password environment variables are required for each seeded role account.');
+    }
+    if (strlen($plainPassword) < 12) {
+        throw new RuntimeException('Seeded role account passwords must be at least 12 characters long.');
+    }
+
     $findUser->bind_param('s', $role);
     $findUser->execute();
 
@@ -129,6 +141,8 @@ if (!$hasRooms) {
         ['Room A102', 8, 'First Floor', 'Medium study room with modern facilities', 'Whiteboard, Projector, AC, Smart TV', 35.00],
         ['Room B201', 4, 'Second Floor', 'Private study room for small groups', 'Whiteboard, AC', 20.00],
         ['Room B202', 10, 'Second Floor', 'Large study room for workshops', 'Whiteboard, Projector, AC, Smart TV, Sound System', 50.00],
+        ['Room C301', 4, 'Third Floor', 'Quiet study room for small groups', 'Whiteboard, AC, Power outlets', 30.00],
+        ['Room C302', 6, 'Third Floor', 'Study room with a large shared table', 'Whiteboard, Projector, AC, Smart TV', 40.00],
     ];
     $insertRoom = $conn->prepare(
         "INSERT INTO rooms (room_name, capacity, location, description, facilities, price_per_hour, status)

@@ -21,8 +21,8 @@ require_once 'config/database.php';
                         <div class="alert alert-success">
                             <i class="fas fa-check-circle"></i> تم إعداد قاعدة البيانات بنجاح!
                         </div>
-                        <p>تم إنشاء قاعدة البيانات والجداول والحسابات التجريبية تلقائياً.</p>
-                        <p>Database, tables and demo accounts have been created automatically.</p>
+                        <p>تم إنشاء قاعدة البيانات والجداول والبيانات الأولية. تُنشأ حسابات المدير والموظف فقط عند ضبط بياناتهما في بيئة الخادم.</p>
+                        <p>Database, tables and initial data are ready. Manager and staff accounts are created only when their credentials are configured in the server environment.</p>
                         <a href="index.php" class="btn btn-primary">الذهاب للصفحة الرئيسية / Go to Home</a>
                     </div>
                 </div>

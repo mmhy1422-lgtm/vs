@@ -49,8 +49,13 @@ $stmt->bind_param(
 );
 $stmt->execute();
 $result = $stmt->get_result();
+$rooms = $result->fetch_all(MYSQLI_ASSOC);
+foreach ($rooms as &$room) {
+    $room['image_url'] = room_image_url($room['image'] ?? '', default_room_image_url($room['room_id']));
+}
+unset($room);
 
-echo json_encode(['rooms' => $result->fetch_all(MYSQLI_ASSOC)], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+echo json_encode(['rooms' => $rooms], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
 $stmt->close();
 $conn->close();

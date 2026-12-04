@@ -257,12 +257,7 @@ if (is_string($studyBuddyCode) && isset($studyBuddyMessages[$studyBuddyCode])):
             <div class="col-md-6 col-lg-4 mb-4 room-result">
                 <div class="card room-card h-100">
                     <?php
-                    $fallbackRoomImages = [
-                        'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=86',
-                        'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=86',
-                        'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=86',
-                    ];
-                    $roomCardImage = h(room_image_url($room['image'] ?? '', $fallbackRoomImages[((int) $room['room_id'] - 1) % count($fallbackRoomImages)]));
+                    $roomCardImage = h(room_image_url($room['image'] ?? '', default_room_image_url($room['room_id'])));
                     ?>
                     <div class="room-card-image">
                         <img src="<?= $roomCardImage ?>" alt="<?= h($room['room_name']) ?>" loading="lazy">
